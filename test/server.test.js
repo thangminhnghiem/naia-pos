@@ -157,6 +157,14 @@ test('chốt ngày: tiền phải có, chênh lệch, chốt lại, phiếu in',
   k = call('closeDay', { id: 'chot-0000003', day, float: 0, counted: 0, total: 500000, spendTotal: 150000 }).data;
   assert.deepEqual([k.counted, k.diff, k.left, k.out], [0, -280000, 0, 0]);
 });
+test('ngày không có đơn vẫn chốt được', () => {
+  const { call } = moi();
+  const day = call('report', {}).data.day;
+  const k = call('closeDay', { id: 'chot-0000001', day, float: 500000, counted: 500000, left: '', total: 0, spendTotal: 0 }).data;
+  assert.deepEqual([k.count, k.due, k.diff, k.left], [0, 500000, 0, 500000]);
+  assert.equal(call('report', {}).data.closeStale, false);
+  assert.equal(call('printClose', { day }).data.job.items.length, 0);
+});
 test('tiền để lại lúc chốt thành tiền đầu ngày hôm sau, nhắc ngày quên chốt', () => {
   const { g, call } = moi();
   const chi = (id, day) => call('spend', { id, day, amount: 10000, type: 'Khác', method: 'Tiền mặt' });

@@ -403,7 +403,7 @@ const gioChot = c => c.at.slice(11, 16) + (c.at.slice(0, 10) === c.day ? '' : ' 
 const lechChu = d => d === 0 ? 'Khớp' : d > 0 ? 'Thừa ' + vnd(d) : 'Thiếu ' + vnd(-d);
 function chotHtml() {
   const c = rep.close, nut = t => `<button class="pri big full" data-a="chot">${ic('lock')}${t}</button>`;
-  if (!c) return rep.count || rep.spend.length ? `<div style="margin-top:14px">${nut(rep.day === rep.today ? 'Chốt ngày hôm nay' : 'Chốt ngày ' + ngayVN(rep.day))}</div>` : '';
+  if (!c) return `<div style="margin-top:14px">${nut(rep.day === rep.today ? 'Chốt ngày hôm nay' : 'Chốt ngày ' + ngayVN(rep.day))}</div>`;
   return `<div class="card" style="margin-top:14px"><div class="row"><b class="chot">${ic('check')}Đã chốt lúc ${gioChot(c)}</b>${rep.closeStale || c.counted == null ? '' : `<b class="${c.diff ? 'lech' : ''}">${lechChu(c.diff)}</b>`}</div>
     ${rep.closeStale ? '<div class="warn">Có đơn hoặc khoản chi thay đổi sau khi chốt. Hãy chốt lại để phiếu đúng số liệu.</div>' : `<p class="note">Tiền mặt phải có ${vnd(c.due)}${c.counted == null ? ', chưa đếm két' : ', đếm được ' + vnd(c.counted)}. Để lại cho ngày sau ${vnd(c.left)}${c.note ? '. Ghi chú: ' + esc(c.note) : ''}</p>`}
     <div class="btns" style="margin-top:12px">${rep.closeStale ? nut('Chốt lại') : `<button data-a="chot">Chốt lại</button><button class="pri" data-a="inChot">${ic('print')}Phiếu chốt</button>`}</div></div>`;
