@@ -151,7 +151,7 @@ function api(token, action, p) {
     p = p || {};
     if (action === 'login') return { ok: true, data: { token: dangNhap_(p.pin) } };
     if (!token || token !== maToken_()) throw loi_('PIN', 'Cần nhập mã PIN.');
-    const doc = { boot: khoiDong_, order: xemDon_, report: baoCao_ };
+    const doc = { boot: khoiDong_, order: xemDon_, report: baoCao_, period: baoCaoKy_ };
     const ghi = { save: luuDon_, kitchen: baoBep_, pay: thanhToan_, void: huyDon_, printBill: inBill_, poll: layLenhIn_,
       spend: ghiChi_, voidSpend: huyChi_, closeDay: chotNgay_, printClose: inChot_ };
     if (doc[action]) return { ok: true, data: doc[action](p) };
@@ -284,6 +284,83 @@ function baoCao_(p) {
     orders: don.reverse(),
     openCount: all.filter(function (o) { return o.status === MO; }).length
   };
+}
+
+/* ---------- Báo cáo tuần và tháng ---------- */
+
+function congNgay_(day, n) {
+  const p = day.split('-').map(Number);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10);
+}
+
+/** Ngày đầu và ngày cuối của tuần (thứ Hai đến Chủ nhật) hoặc tháng có chứa ngày đã cho. */
+function khoangKy_(kind, day) {
+  if (kind === 'month') {
+    const dau = day.slice(0, 8) + '01';
+    return { from: dau, to: congNgay_(congNgay_(dau, 31).slice(0, 8) + '01', -1) };
+  }
+  const p = day.split('-').map(Number);
+  const dau = congNgay_(day, -((new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay() + 6) % 7));
+  return { from: dau, to: congNgay_(dau, 6) };
+}
+
+function baoCaoKy_(p) {
+  const nay = homNay_(), kind = p.kind === 'month' ? 'month' : 'week';
+  let day = /^\d{4}-\d{2}-\d{2}$/.test(p.day || '') ? p.day : nay;
+  if (day > nay) day = nay;
+  const ky = khoangKy_(kind, day), truoc = khoangKy_(kind, congNgay_(ky.from, -1));
+  // Kỳ chưa hết thì chỉ so với cùng số ngày của kỳ trước, nếu không kỳ này luôn trông như bị giảm.
+  const dangChay = ky.to > nay;
+  if (dangChay) {
+    let het = truoc.from;
+    for (let d = ky.from; d < nay && het < truoc.to; d = congNgay_(d, 1)) het = congNgay_(het, 1);
+    truoc.to = het;
+  }
+  const don = docDon_(), chi = docChi_().filter(function (c) { return c.status !== DA_HUY; });
+  const cong = function (k) {
+    const trong = function (x) { return x.day >= k.from && x.day <= k.to; };
+    const paid = don.filter(function (o) { return o.status === DA_TT && trong(o); }), tien = chi.filter(trong);
+    const total = paid.reduce(function (s, o) { return s + o.total; }, 0);
+    const spendTotal = tien.reduce(function (s, c) { return s + c.amount; }, 0);
+    return { paid: paid, spend: tien, sum: { from: k.from, to: k.to, count: paid.length, total: total, spendTotal: spendTotal, net: total - spendTotal } };
+  };
+  const a = cong(ky), ngay = {}, byMethod = {}, chiTheo = {}, mon = {}, loai = {}, nhan = {};
+  PT.forEach(function (m) { byMethod[m] = 0; });
+  PT_CHI.forEach(function (m) { chiTheo[m] = 0; });
+  for (let d = ky.from; d <= ky.to && d <= nay; d = congNgay_(d, 1)) ngay[d] = { day: d, count: 0, total: 0, spend: 0, close: null };
+  a.paid.forEach(function (o) {
+    ngay[o.day].count++;
+    ngay[o.day].total += o.total;
+    byMethod[o.method] = (byMethod[o.method] || 0) + o.total;
+    o.items.forEach(function (i) {
+      const x = mon[i.name] || (mon[i.name] = { name: i.name, qty: 0, total: 0 });
+      x.qty += i.qty;
+      x.total += i.qty * i.price;
+    });
+  });
+  a.spend.forEach(function (c) {
+    ngay[c.day].spend += c.amount;
+    chiTheo[c.method] = (chiTheo[c.method] || 0) + c.amount;
+    const x = loai[c.type] || (loai[c.type] = { name: c.type, count: 0, total: 0 });
+    x.count++;
+    x.total += c.amount;
+  });
+  // Một ngày có thể chốt lại nhiều lần, chỉ lần cuối được tính.
+  docChot_().forEach(function (c) { if (ngay[c.day]) ngay[c.day].close = { diff: c.diff, out: c.out, receiver: c.receiver }; });
+  const days = Object.keys(ngay).sort().map(function (k) { return ngay[k]; });
+  days.forEach(function (d) {
+    if (!d.close || !(d.close.out > 0)) return;
+    const ten = d.close.receiver || 'Chưa ghi tên', x = nhan[ten] || (nhan[ten] = { name: ten, count: 0, total: 0 });
+    x.count++;
+    x.total += d.close.out;
+  });
+  const xep = function (o, k) { return Object.keys(o).map(function (n) { return o[n]; }).sort(function (x, y) { return y[k] - x[k] || y.total - x.total; }); };
+  const huy = don.filter(function (o) { return o.status === DA_HUY && o.day >= ky.from && o.day <= ky.to; });
+  return Object.assign({}, a.sum, {
+    kind: kind, today: nay, running: dangChay, prev: cong(truoc).sum, byMethod: byMethod, spendByMethod: chiTheo,
+    items: xep(mon, 'qty'), spendTypes: xep(loai, 'total'), receivers: xep(nhan, 'total'), days: days,
+    voidCount: huy.length, voidTotal: huy.reduce(function (s, o) { return s + o.total; }, 0)
+  });
 }
 
 /* ---------- Ghi ---------- */

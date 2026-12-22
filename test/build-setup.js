@@ -58,7 +58,7 @@ const P = [
  '<p>Bấm <b>Deploy</b>, rồi chép <b>Web app URL</b> (link kết thúc bằng <code>/exec</code>).</p>',
  '<p>Gửi link đó sang điện thoại, mở bằng <b>Safari</b> trên iPhone, nhập mã PIN. Bấm nút <b>Chia sẻ</b> (hình vuông có mũi tên lên) → <b>Thêm vào MH chính</b> để lần sau mở nhanh như một app.</p>',
  '<p>Có máy POS Android thì mở cùng link đó bằng Chrome trên POS và nhập cùng mã PIN. Muốn có biểu tượng thì bấm dấu ba chấm của Chrome → <b>Thêm vào màn hình chính</b>. Hai máy dùng chung dữ liệu: đơn mở ở máy này sẽ hiện ở máy kia sau khoảng 15 giây.</p>',
- '<p>Bán thử 1 đơn, rồi mở Google Sheet xem đơn đã vào tab <b>Đơn hàng</b> chưa. Sau đó hủy đơn thử trong mục Thu chi.</p>']],
+ '<p>Bán thử 1 đơn, rồi mở Google Sheet xem đơn đã vào tab <b>Đơn hàng</b> chưa. Sau đó hủy đơn thử trong mục Báo cáo.</p>']],
 ['Phần 4A. Máy in bill với máy tính Windows (không bắt buộc)', [
  '<p>Phần này chỉ dành cho quán có máy tính Windows ở quầy. Không có thì bỏ qua. Điện thoại không in thẳng ra máy in USB được, nên cần máy tính đó cắm máy in. Trên máy tính đó, cài driver của máy in và đặt nó làm <b>máy in mặc định</b> của Windows.</p>',
  '<p>Trên máy tính đó, mở link app bằng Chrome, nhập PIN, vào mục <b>Thiết bị</b>, ở ô <b>Máy này có máy in bill không?</b> chọn <b>Có, đây là máy tính</b>, rồi bấm <b>In thử</b>.</p>',
@@ -78,7 +78,7 @@ const F = [
 ['Lộ mã PIN hoặc nhân viên nghỉ việc', 'Đổi Mã PIN ở tab Cài đặt. Mọi máy đang mở app sẽ phải nhập PIN mới.'],
 ['Không thấy lựa chọn Anyone', 'Tài khoản Google của công ty có thể bị quản trị viên chặn. Bạn chụp màn hình gửi cho tôi trong đoạn chat của project.'],
 ['Mở link thấy lỗi của Google', 'Nếu trình duyệt đang đăng nhập nhiều tài khoản Google, thử mở link trong cửa sổ ẩn danh. Nếu ở đó mở được thì chỉ giữ một tài khoản trên máy đó.'],
-['Bấm In mà không ra giấy', 'Nếu quán chưa có máy in thì bill chỉ hiện trên màn hình. Nếu có, kiểm tra máy tính ở quầy còn mở app không, ô Máy này có máy in bill không? còn chọn Có không. In lại ở mục Thu chi → bấm vào đơn → In lại bill. Lệnh in quá 10 phút sẽ tự bỏ.'],
+['Bấm In mà không ra giấy', 'Nếu quán chưa có máy in thì bill chỉ hiện trên màn hình. Nếu có, kiểm tra máy tính ở quầy còn mở app không, ô Máy này có máy in bill không? còn chọn Có không. In lại ở mục Báo cáo → bấm vào đơn → In lại bill. Lệnh in quá 10 phút sẽ tự bỏ.'],
 ['Cập nhật code bản mới', 'Mở Google Sheet Naia F&B → Extensions → Apps Script. Dùng nút chép ở Bước 3 và Bước 5 để dán đè code mới vào hai file Code.gs và Index, rồi lưu. Chọn hàm caiDat và bấm Run một lần để thêm mục mới. Sau đó bấm Deploy → Manage deployments → hình bút chì → mục Version chọn New version → Deploy. Link cũ, mã PIN, menu và các đơn đã lưu đều giữ nguyên.']
 ];
 let da = {}; try { da = JSON.parse(localStorage.naiaSetup || '{}'); } catch (e) {}

@@ -190,6 +190,48 @@ test('tiền để lại lúc chốt thành tiền đầu ngày hôm sau, nhắc
   assert.deepEqual([g.sheets['Chốt ngày'].d[0][19], g.sheets['Chốt ngày'].d[3][19]], ['Đưa tiền cho', '=B']);
   assert.equal(g.sheets['Chốt ngày'].d[0].length, g.sheets['Chốt ngày'].d[3].length);
 });
+test('báo cáo tuần và tháng: đúng khoảng ngày, bỏ đơn hủy, so với kỳ trước', () => {
+  const { g, call } = moi();
+  let n = 0;
+  const don = (day, total, status = 'Đã thanh toán', method = 'Tiền mặt') => g.sheets['Đơn hàng'].appendRow(['D' + ++n, day, day + ' 09:00:00', day + ' 09:30:00', '',
+    status, total, method, '', '', 'don-t' + n, 1, JSON.stringify([{ id: 'M001', name: 'Pancakes', qty: 2, price: total / 2 }])]);
+  const chi = (id, day, amount, type = 'Khác') => call('spend', { id, day, amount, type, method: 'Tiền mặt' });
+  don('2026-01-31', 50000); don('2026-02-01', 100000); don('2026-02-02', 200000, 'Đã thanh toán', 'Chuyển khoản'); don('2026-02-02', 90000, 'Đã hủy');
+  don('2026-02-08', 300000); don('2026-02-28', 400000); don('2026-03-01', 800000); don('2026-02-03', 70000, 'Đang mở');
+  chi('chi-00000001', '2026-02-02', 30000); chi('chi-00000002', '2026-02-08', 50000, 'Đá'); chi('chi-00000003', '2026-02-08', 9000);
+  call('voidSpend', { id: 'chi-00000003', reason: 'nhầm' });
+  const thang = call('period', { kind: 'month', day: '2026-02-15' }).data;
+  assert.deepEqual([thang.from, thang.to, thang.days.length, thang.running], ['2026-02-01', '2026-02-28', 28, false]);
+  assert.deepEqual([thang.count, thang.total, thang.spendTotal, thang.net, thang.voidCount], [4, 1000000, 80000, 920000, 1]);
+  assert.deepEqual([thang.prev.from, thang.prev.to, thang.prev.total], ['2026-01-01', '2026-01-31', 50000]);
+  assert.equal(thang.days.reduce((s, d) => s + d.total, 0), thang.total);
+  assert.equal(Object.values(thang.byMethod).reduce((s, x) => s + x, 0), thang.total);
+  assert.deepEqual(thang.items, [{ name: 'Pancakes', qty: 8, total: 1000000 }]);
+  assert.deepEqual(thang.spendTypes.map(x => [x.name, x.total]), [['Đá', 50000], ['Khác', 30000]]);
+  for (const day of ['2026-02-02', '2026-02-08']) { // thứ Hai và Chủ nhật cùng một tuần
+    const tuan = call('period', { kind: 'week', day }).data;
+    assert.deepEqual([tuan.from, tuan.to, tuan.total, tuan.prev.from, tuan.prev.total], ['2026-02-02', '2026-02-08', 500000, '2026-01-26', 150000]);
+  }
+  assert.equal(call('period', { kind: 'week', day: '2026-01-01' }).data.from, '2025-12-29');
+  const chot = { day: '2026-02-08', float: 0, total: 300000, spendTotal: 50000 };
+  call('closeDay', { ...chot, id: 'chot-0000001', left: 100000, receiver: 'Người A' });
+  call('closeDay', { ...chot, id: 'chot-0000002', left: 50000, receiver: 'Người B' }); // chốt lại, chỉ lần này được tính
+  assert.deepEqual(call('period', { kind: 'week', day: '2026-02-08' }).data.receivers, [{ name: 'Người B', count: 1, total: 200000 }]);
+});
+test('kỳ chưa hết: chỉ tính tới hôm nay, so với cùng số ngày của kỳ trước', () => {
+  const { app, g } = moi();
+  const luc = t => { g.Utilities.formatDate = (_d, _z, f) => f.length > 10 ? t + ' 12:00:00' : t; };
+  const tk = app.api(null, 'login', { pin: g.sheets['Cài đặt'].d[1][1] }).data.token;
+  const ky = (kind, day) => app.api(tk, 'period', { kind, day }).data;
+  luc('2026-03-31');
+  assert.deepEqual([ky('month').running, ky('month').prev.to], [false, '2026-02-28']);
+  luc('2026-03-30');
+  let r = ky('month'); // tháng Hai ngắn hơn, không được tràn sang tháng Ba
+  assert.deepEqual([r.running, r.days.length, r.prev.from, r.prev.to], [true, 30, '2026-02-01', '2026-02-28']);
+  luc('2026-12-22');
+  r = ky('week', '2027-05-01'); // ngày tương lai thì về hôm nay
+  assert.deepEqual([r.from, r.to, r.days.length, r.prev.from, r.prev.to], ['2026-12-21', '2026-12-27', 2, '2026-12-14', '2026-12-15']);
+});
 test('đọc giá viết nhiều kiểu', () => {
   const { app } = moi();
   assert.deepEqual([85000, '85.000', '85,000đ', '85k', 'abc'].map(app.soTien_), [85000, 85000, 85000, 85000, 0]);
