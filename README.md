@@ -20,7 +20,7 @@ Theo phong cách app Naia Retreat (kính mờ, chữ hệ thống, tiêu đề l
 
 ## Chốt ngày
 
-Mục Báo cáo xem theo ngày, tuần (thứ Hai đến Chủ nhật) hoặc tháng. Tuần hoặc tháng chưa hết thì so với cùng số ngày của kỳ trước.
+Mục Báo cáo trong app này chỉ xem theo ngày, kể cả các ngày trước. Báo cáo ngày, tuần, tháng cho Hương nằm ở app Quản lý (bản nháp trong `quan-ly/`, chưa nối dữ liệu). `Code.gs` vẫn giữ lệnh `period` để dùng cho phần đó.
 
 Mỗi ngày chốt một lần, ở mục Báo cáo. Tiền đầu ngày lấy từ "Để lại cho ca sau" của lần chốt gần nhất. Chốt lại thì thêm dòng mới trong tab Chốt ngày, dòng cuối của ngày là dòng đang dùng.
 

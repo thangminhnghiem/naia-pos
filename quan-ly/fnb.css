@@ -1,0 +1,37 @@
+/* Báo cáo F&B (chế độ Hương). Dùng lại khung bc-* của style.css, chỉ thêm phần tiền. */
+.fb-ky { margin-bottom: 16px !important; }
+.fb-tien { font-size: clamp(30px, 10.6vw, 44px); white-space: nowrap; }
+.fb-vua { font-size: clamp(17px, 5.4vw, 22px); white-space: nowrap; }
+.fb-tien.am, .fb-vua.am { color: var(--gap); }
+.bc-hero-dong:has(.fb-tien) { flex-wrap: wrap; }
+.bc-hero-dong:has(.fb-tien) .bc-doi { margin-bottom: 3px; }
+.dau-thang .nut-nho:disabled { opacity: .35; cursor: default; }
+.dau-thang h2 { text-align: center; }
+.bc-ghi .fb-chu { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; }
+.fb-chu { border: 0; background: none; padding: 0 4px; color: var(--chinh); font-size: 14px; font-weight: 650; min-height: 44px; }
+.fb-doc { justify-content: space-between; flex-wrap: nowrap !important; align-items: center !important; min-height: 48px !important; }
+.fb-doc > div { min-width: 0; }
+.fb-doc .bc-so { display: block; font-size: 24px; }
+.fb-doc span { display: block; margin-top: 4px; }
+.fb-doc .fb-chu { flex: none; }
+.fb-tuan .bc-cot { padding: 0 5px; }
+.fb-tuan .bc-cot i { border-radius: 10px 10px 2px 2px; }
+.fb-truc7 { display: flex; margin-top: 10px; font-size: 12px; color: var(--mo); }
+.fb-truc7 span { flex: 1; text-align: center; }
+.bc-dong small { display: block; margin-top: 2px; font-size: 13px; color: var(--mo); }
+.bc-dong span { overflow-wrap: anywhere; }
+.bc-dong b { flex: none; white-space: nowrap; }
+.fb-mo { width: 100%; border: 0; border-top: 1px solid var(--vien); background: none; text-align: left; color: var(--chu); min-height: 52px; cursor: pointer; }
+.fb-mo:first-child { border-top: 0; }
+.fb-mo::after { content: "›"; color: var(--mo); font-size: 18px; }
+.fb-het { display: block; width: 100%; margin-top: 12px; }
+.bc-ngang-dau b { white-space: nowrap; }
+.bc-ngang-dau small { font-weight: 500; font-size: 13px; color: var(--mo); }
+.bc-dong s, .bc-dong .fb-huy { color: var(--mo); }
+.fb-trong { text-align: center; padding: 26px 18px; }
+.fb-trong h3 { font-size: 17px; margin-bottom: 4px; }
+.fb-trong p { margin: 0; font-size: 14px; color: var(--mo); }
+.fb-xem :is(button):focus-visible { outline: 2px solid var(--chinh); outline-offset: 2px; }
+.fb-xem.dang { opacity: .55; pointer-events: none; }
+.fb-xem .bc-ngang-dau .bc-ten { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.bc-ngang-dau small { flex: none; }

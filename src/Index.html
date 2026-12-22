@@ -109,13 +109,6 @@ label,.lb{display:block;margin:20px 0 8px;font-weight:600}
 .dayb{display:flex;gap:8px;margin:6px 0 14px;align-items:center;flex-wrap:wrap}.dayb input{flex:1;text-align:center;font-weight:600;border:0;background:var(--xam);border-radius:999px;min-width:150px;max-width:240px;min-height:46px}
 .kq .tot{font-size:clamp(32px,11.6vw,46px);margin:4px 0 0}.kq .tot.am{color:var(--chinh)}
 .os{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.o{padding:14px 16px;font-size:14px;color:var(--mo);font-weight:600}.o b{display:block;font:700 clamp(17px,5.2vw,24px)/1.3 var(--so);color:var(--chu)}
-.seg{display:flex;gap:4px;padding:4px;margin:6px 0 12px;border-radius:999px;background:var(--xam);max-width:420px}.seg button{flex:1;min-height:44px;background:none}.seg [aria-pressed=true]{background:var(--chon);box-shadow:0 2px 8px rgba(0,0,0,.09)}
-.kyb b{flex:1;text-align:center;max-width:240px}
-.bd .doc{margin:0 0 14px;min-height:46px;font-size:15px}
-.ve{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px}.truc{display:flex;flex-direction:column;justify-content:space-between;margin:-9px 0;text-align:right;font-size:12px;line-height:18px;color:var(--mo)}
-.cot{height:180px;display:flex;touch-action:pan-y;cursor:pointer;background:linear-gradient(var(--vien),var(--vien)) 0 0/100% 1px no-repeat,linear-gradient(var(--vien),var(--vien)) 0 50%/100% 1px no-repeat,linear-gradient(var(--ctl),var(--ctl)) 0 100%/100% 1px no-repeat}
-.cot i{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 1px}.cot u{width:100%;max-width:24px;min-height:2px;border-radius:4px 4px 0 0;background:var(--chinh);opacity:.55}.cot .cao u{opacity:1}
-.nhan{grid-column:2;display:flex;font-size:12px;color:var(--mo)}.nhan span{flex:1;text-align:center;white-space:nowrap}
 .list{overflow:hidden;padding:2px 16px}
 .list>*{width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:0;border-bottom:.5px solid var(--vien);background:none;padding:12px 0;text-align:left;font-weight:500}
 .list>*:last-child{border-bottom:0}.list b{font-weight:600}.list b.num{flex:none}.list small{color:var(--mo);font-size:13.5px}.list .row{color:var(--chu);gap:10px;justify-content:flex-start}.list .row svg{color:var(--mo)}
@@ -234,7 +227,7 @@ let cho = [];                 // phiếu chờ bấm in trên POS Android
 let view = 'tables';
 let D = null;                 // đơn đang sửa
 let E = docNhap('chi') || {};  // khoản chi đang nhập
-let dirty = false, group = '', find = '', rep = null, ky = 'day', bk = null, hetMon = false, busy = false;
+let dirty = false, group = '', find = '', rep = null, busy = false;
 
 /* ---------- Gọi máy chủ ---------- */
 function call(action, p) {
@@ -421,9 +414,8 @@ function spendV() {
     <div><h2>Đã chi ${vnd(rep.spendTotal)}</h2>${spendList()}</div></div></div>` + nav();
 }
 function reportV() {
-  if (ky !== 'day' && bk) return periodV();
   if (!rep) return head('Báo cáo') + xuong() + nav();
-  return head('Báo cáo') + `<div class="wrap">${kyBar()}${dayBar('day')}
+  return head('Báo cáo') + `<div class="wrap">${dayBar('day')}
     <div class="card kq">Còn lại (thu trừ chi)<div class="tot ${rep.net < 0 ? 'am' : ''}">${vnd(rep.net)}</div></div>
     <div class="os"><div class="o">Thu từ ${rep.count} đơn<b class="num">${vnd(rep.total)}</b></div><div class="o">Đã chi<b class="num">${vnd(rep.spendTotal)}</b></div></div>
     ${rep.openCount ? `<div class="ok" style="margin-top:14px">Còn ${rep.openCount} đơn chưa thu tiền, chưa tính vào đây.</div>` : ''}
@@ -434,63 +426,6 @@ function reportV() {
     <div><h2>Khoản chi</h2>${spendList()}
     ${rep.items.length ? `<h2>Món đã bán</h2><div class="list">${rep.items.map(i => `<div><span>${esc(i.name)}<br><small>${i.qty} phần</small></span><b class="num">${vnd(i.total)}</b></div>`).join('')}</div>` : ''}</div></div></div>` + nav();
 }
-/* ---------- Báo cáo tuần, tháng ---------- */
-const KY = [['day', 'Ngày'], ['week', 'Tuần'], ['month', 'Tháng']];
-const kyBar = () => `<div class="seg" role="group" aria-label="Xem báo cáo theo">${KY.map(([v, t]) => `<button data-a="ky" data-v="${v}" aria-pressed="${ky === v}">${t}</button>`).join('')}</div>`;
-const ngayNgan = d => +d.slice(8) + '/' + +d.slice(5, 7);
-const thuDai = d => ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][new Date(d + 'T12:00:00Z').getUTCDay()];
-const gon = n => n >= 1e6 ? (n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + 'tr' : n >= 1000 ? n / 1000 + 'k' : String(n);
-/** Tăng giảm so với kỳ trước. Kỳ trước bằng 0 thì không tính phần trăm. */
-function soVoi(nay, truoc) {
-  if (!truoc) return '';
-  const p = Math.round((nay - truoc) / truoc * 100);
-  return p ? `${p > 0 ? 'tăng' : 'giảm'} ${Math.abs(p)}%` : 'bằng kỳ trước';
-}
-const docNgay = d => `${thuDai(d.day)} ${ngayNgan(d.day)}: thu ${vnd(d.total)}, ${d.count} đơn, chi ${vnd(d.spend)}`;
-function bieuDo() {
-  const max = Math.max(...bk.days.map(d => d.total));
-  if (!max) return '';
-  const mu = Math.pow(10, Math.floor(Math.log10(max))), dinh = [1, 2, 4, 5, 10].map(x => x * mu).find(x => x >= max);
-  const cao = bk.days.reduce((a, b) => b.total > a.total ? b : a), n = bk.kind === 'week' ? 7 : +bk.to.slice(8);
-  const cot = Array.from({ length: n }, (_, i) => {
-    const d = bk.days[i];
-    return `<i${d && d === cao ? ' class="cao"' : ''}>${d && d.total ? `<u style="height:${d.total / dinh * 100}%"></u>` : ''}</i>`;
-  }).join('');
-  const nhan = Array.from({ length: n }, (_, i) => bk.kind === 'week' ? ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][i] : i % 5 === 0 && i < 30 ? i + 1 : '');
-  return `<h2>Tiền thu mỗi ngày</h2><div class="card bd"><p class="doc" id="doc">Cao nhất: ${thuDai(cao.day)} ${ngayNgan(cao.day)}, <b class="num">${vnd(cao.total)}</b></p>
-    <div class="ve"><div class="truc" aria-hidden="true"><span>${gon(dinh)}</span><span>${gon(dinh / 2)}</span><span>0</span></div>
-    <div class="cot" id="cot" role="img" aria-label="Biểu đồ tiền thu mỗi ngày. Cao nhất ${esc(docNgay(cao))}. Số của từng ngày có trong danh sách Từng ngày.">${cot}</div>
-    <div class="nhan" aria-hidden="true">${nhan.map(x => `<span>${x}</span>`).join('')}</div></div></div>`;
-}
-function periodV() {
-  const w = bk.kind === 'week', ten = w ? 'tuần' : 'tháng', p = bk.prev, coTruoc = p.total || p.spendTotal;
-  const mo = bk.days.filter(d => d.count), co = bk.days.filter(d => d.count || d.spend || d.close).reverse();
-  const tenKy = w ? `${ngayNgan(bk.from)} đến ${ngayNgan(bk.to)}/${bk.to.slice(0, 4)}` : `Tháng ${+bk.from.slice(5, 7)}/${bk.from.slice(0, 4)}`;
-  const nay = bk.today <= bk.to, ds = hetMon ? bk.items : bk.items.slice(0, 8);
-  const hang = (a, donVi) => `<div class="list">${a.map(x => `<div><span>${esc(x.name)}<br><small>${x.count || x.qty} ${donVi}</small></span><b class="num">${vnd(x.total)}</b></div>`).join('')}</div>`;
-  return head('Báo cáo') + `<div class="wrap">${kyBar()}
-    <div class="dayb kyb"><button class="tron" data-a="kyDi" data-v="-1" aria-label="${w ? 'Tuần' : 'Tháng'} trước">${ic('back')}</button><b aria-live="polite">${tenKy}</b><button class="tron" data-a="kyDi" data-v="1" aria-label="${w ? 'Tuần' : 'Tháng'} sau" ${nay ? 'disabled' : ''}>${ic('next')}</button>${nay ? '' : `<button data-a="kyDi" data-v="0">${w ? 'Tuần' : 'Tháng'} này</button>`}</div>
-    <div class="card kq">Còn lại (thu trừ chi)<div class="tot ${bk.net < 0 ? 'am' : ''}">${vnd(bk.net)}</div></div>
-    <div class="os"><div class="o">Thu từ ${bk.count} đơn<b class="num">${vnd(bk.total)}</b>${soVoi(bk.total, p.total)}</div><div class="o">Đã chi<b class="num">${vnd(bk.spendTotal)}</b>${soVoi(bk.spendTotal, p.spendTotal)}</div></div>
-    <p class="note">${coTruoc ? `So với ${bk.running ? 'cùng số ngày của ' : ''}${ten} trước (${ngayNgan(p.from)}${p.from === p.to ? '' : ' đến ' + ngayNgan(p.to)}): thu ${vnd(p.total)}, chi ${vnd(p.spendTotal)}.${bk.running ? ' Hôm nay chưa hết ngày nên phần trăm còn thay đổi.' : ''}` : `Chưa có số liệu của ${ten} trước để so sánh.`}${mo.length ? ` Trung bình ${vnd(Math.round(bk.total / mo.length))} mỗi ngày có bán (${mo.length} ngày).` : ''}${bk.voidCount ? ` Đã hủy ${bk.voidCount} đơn, ${vnd(bk.voidTotal)}.` : ''}</p>
-    ${bieuDo()}
-    ${co.length ? `<div class="two-col" style="margin-top:24px"><div><h2>Đã thu</h2><div class="list">${PT.map(m => `<div><span class="row">${ic(PTI[m])}${m}</span><b class="num">${vnd(bk.byMethod[m])}</b></div>`).join('')}</div>
-    ${bk.items.length ? `<h2>Món bán chạy</h2>${hang(ds, 'phần')}${bk.items.length > 8 ? `<button class="full" style="margin-top:10px" data-a="hetMon" aria-expanded="${hetMon}">${hetMon ? 'Thu gọn' : `Xem cả ${bk.items.length} món`}</button>` : ''}` : ''}
-    ${bk.spendTypes.length ? `<h2>Chi theo loại</h2>${hang(bk.spendTypes, 'khoản')}` : ''}
-    ${bk.receivers.length ? `<h2>Tiền mặt đã cất đi</h2>${hang(bk.receivers, 'lần nhận')}` : ''}</div>
-    <div><h2>Từng ngày</h2><div class="list">${co.map(d => `<button data-a="xemNgay" data-v="${d.day}"><span>${thuDai(d.day)} ${ngayNgan(d.day)}<br><small>${d.count} đơn · chi ${vnd(d.spend)}${!d.close ? d.day === bk.today ? '' : ' · <span class="lech">chưa chốt</span>' : d.close.diff ? ` · <span class="lech">${lechChu(d.close.diff).toLowerCase()}</span>` : ''}</small></span><b class="num">${vnd(d.total)}</b></button>`).join('')}</div>
-    <p class="note">Bấm vào một ngày để xem các đơn và khoản chi của ngày đó.</p></div></div>` : `<div class="card" style="margin-top:14px">${empty('chart', `Chưa có số liệu trong ${ten} này`, 'Đơn đã thu tiền và khoản chi sẽ được cộng vào đây.')}</div>`}</div>` + nav();
-}
-/** Rê hoặc chạm vào biểu đồ thì hiện số của ngày gần nhất. */
-function xemCot(e) {
-  const b = e.target.closest && e.target.closest('#cot');
-  if (!b || !bk) return;
-  const r = b.getBoundingClientRect(), i = Math.min(b.children.length - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * b.children.length)));
-  if (!bk.days[i]) return;
-  [...b.children].forEach((x, n) => x.classList.toggle('cao', n === i));
-  $('#doc').textContent = docNgay(bk.days[i]);
-}
-const taiKy = day => run(async () => { const r = await call('period', { kind: ky, day }); bk = r; hetMon = false; draw(); });
 
 const gioChot = c => c.at.slice(11, 16) + (c.at.slice(0, 10) === c.day ? '' : ' ngày ' + ngayVN(c.at.slice(0, 10)));
 const lechChu = d => d === 0 ? 'Khớp' : d > 0 ? 'Thừa ' + vnd(d) : 'Thiếu ' + vnd(-d);
@@ -962,10 +897,9 @@ const act = {
     closeDlg(); await reload();
     if (view === 'order' || view === 'cart') { D = null; dirty = false; view = 'tables'; }
     if (view === 'report' || view === 'spend') rep = await call('report', { day: rep && rep.day });
-    if (view === 'report' && ky !== 'day' && bk) bk = await call('period', { kind: ky, day: bk.from });
     draw(); toast('Đã tải lại');
   }),
-  go: b => { view = b.dataset.v; ky = 'day'; bk = null; if (view === 'spend') E.day = ''; draw(); scrollTo(0, 0); if (view === 'report' || view === 'spend') run(async () => { rep = await call('report', {}); draw(); }); },
+  go: b => { view = b.dataset.v; if (view === 'spend') E.day = ''; draw(); scrollTo(0, 0); if (view === 'report' || view === 'spend') run(async () => { rep = await call('report', {}); draw(); }); },
   close: closeDlg,
   new: () => { closeDlg(); start({ id: uid(), ver: 0, no: '', label: '', items: [] }); view = 'order'; group = ''; draw(); scrollTo(0, 0); },
   open: b => run(async () => {
@@ -1010,23 +944,6 @@ const act = {
     E.day = v ? d.toISOString().slice(0, 10) : '';
     rep = await call('report', { day: E.day }); draw();
   }),
-  ky: b => {
-    const moi = b.dataset.v, cu = ky;
-    if (moi === cu || !rep) return;
-    // Giữ đúng khoảng đang xem: đang ở tháng 11 mà bấm Tuần thì mở tuần cuối của tháng 11.
-    const day = bk && (rep.day < bk.from || rep.day > bk.to) ? (bk.to > bk.today ? bk.today : bk.to) : rep.day;
-    run(async () => {
-      if (moi === 'day') { if (day !== rep.day) rep = await call('report', { day }); bk = null; } else { bk = await call('period', { kind: moi, day }); hetMon = false; }
-      ky = moi; draw();
-    });
-  },
-  kyDi: b => {
-    const v = +b.dataset.v, d = new Date((v < 0 ? bk.from : bk.to) + 'T12:00:00Z');
-    d.setUTCDate(d.getUTCDate() + v);
-    taiKy(v ? d.toISOString().slice(0, 10) : bk.today);
-  },
-  xemNgay: b => run(async () => { rep = await call('report', { day: b.dataset.v }); ky = 'day'; bk = null; draw(); scrollTo(0, 0); }),
-  hetMon: () => { hetMon = !hetMon; draw(); },
   k000: () => { const n = so(E.amount) * 1000; if (n && n < 1e11) { E.amount = n.toLocaleString('vi-VN'); draw(); } },
   pick: b => { E[b.dataset.k] = b.dataset.v; draw(); },
   seeSpend: b => seeSpendDlg(rep.spend[b.dataset.n]),
@@ -1077,8 +994,6 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
   if (b && !b.disabled && act[b.dataset.a]) act[b.dataset.a](b);
 });
-document.addEventListener('pointermove', xemCot);
-document.addEventListener('pointerdown', xemCot);
 document.addEventListener('input', e => {
   if (e.target.id === 'sAmt') { const n = so(e.target.value); E.amount = e.target.value = n ? n.toLocaleString('vi-VN') : ''; luuNhap(); }
   if (e.target.id === 'label') { D.label = e.target.value; dirty = true; luuNhap(); }
