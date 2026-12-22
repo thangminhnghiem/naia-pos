@@ -50,7 +50,8 @@ const P = [
  '<p>Bấm lại vào file <code>Code.gs</code>. Ở thanh phía trên, ô chọn hàm phải hiện <code>caiDat</code>. Bấm <b>Run</b>.</p>',
  '<p>Google hỏi quyền: bấm <b>Review permissions</b> → chọn tài khoản. Nếu hiện <b>Google hasn’t verified this app</b>, bấm <b>Advanced</b> → <b>Go to … (unsafe)</b> → <b>Allow</b>. Google cảnh báo như vậy vì app này do bạn tự tạo, chưa qua Google kiểm duyệt. App xin quyền sửa Google Sheet để ghi đơn, và code chỉ ghi vào file Naia F&amp;B này.</p>',
  '<p>Quay lại Google Sheet. Bạn sẽ thấy các tab mới: Menu, Cài đặt, Đơn hàng, Chi tiết món, Doanh thu ngày, Khoản chi, Chốt ngày, Hàng đợi in. Mở tab <b>Cài đặt</b> và ghi lại <b>Mã PIN</b> 6 số.</p>',
- '<p>Cũng ở tab <b>Cài đặt</b>, xem lại tên quán, địa chỉ và <b>Loại chi</b>. Tab <b>Menu</b> đã có sẵn 48 món và giá theo menu tháng 10/2026.</p>']],
+ '<p>Cũng ở tab <b>Cài đặt</b>, xem lại tên quán, địa chỉ và <b>Loại chi</b>. Tab <b>Menu</b> đã có sẵn 48 món và giá theo menu tháng 10/2026.</p>',
+ '<p>Muốn hiện QR khi khách chuyển khoản: vẫn ở tab <b>Cài đặt</b>, điền <b>Ngân hàng</b> (tên ngắn, ví dụ Vietcombank), <b>Số tài khoản</b> và <b>Chủ tài khoản</b>. Có thể điền sau. Trước khi dùng với khách, hãy tự quét và chuyển thử một đơn nhỏ để chắc chắn tiền về đúng tài khoản.</p>']],
 ['Phần 3. Tạo link mở app', [
  '<p>Ở trang Apps Script, góc trên bên phải bấm <b>Deploy</b> → <b>New deployment</b>.</p>',
  '<p>Cạnh chữ <b>Select type</b> bấm hình bánh răng → chọn <b>Web app</b>.</p>',
@@ -75,6 +76,7 @@ const F = [
 ['Muốn đổi giá, thêm món, báo hết món', 'Sửa thẳng ở tab Menu trong Google Sheet, rồi bấm Tải lại trong app. Món tạm hết thì bỏ tích ở cột Đang bán. Món mới thì gõ thêm một dòng ở cuối.'],
 ['Mục nào trong Sheet không nên sửa tay?', 'Các tab Đơn hàng, Chi tiết món, Doanh thu ngày, Khoản chi, Chốt ngày và Hàng đợi in do app tự ghi. Chỉ xem, đừng sửa hay xóa dòng. Muốn phân tích thì chép sang tab khác.'],
 ['Muốn đổi các loại chi', 'Sửa dòng Loại chi ở tab Cài đặt trong Google Sheet, cách nhau bằng dấu phẩy, rồi bấm Tải lại trong app.'],
+['Đổi tài khoản nhận chuyển khoản', 'Sửa Ngân hàng, Số tài khoản, Chủ tài khoản ở tab Cài đặt rồi bấm Tải lại trong app trên từng máy. Sau đó chuyển thử một đơn nhỏ. Nên hạn chế người có quyền sửa Google Sheet này, vì ai sửa được sẽ đổi được tài khoản nhận tiền.'],
 ['Lộ mã PIN hoặc nhân viên nghỉ việc', 'Đổi Mã PIN ở tab Cài đặt. Mọi máy đang mở app sẽ phải nhập PIN mới.'],
 ['Không thấy lựa chọn Anyone', 'Tài khoản Google của công ty có thể bị quản trị viên chặn. Bạn chụp màn hình gửi cho tôi trong đoạn chat của project.'],
 ['Mở link thấy lỗi của Google', 'Nếu trình duyệt đang đăng nhập nhiều tài khoản Google, thử mở link trong cửa sổ ẩn danh. Nếu ở đó mở được thì chỉ giữ một tài khoản trên máy đó.'],

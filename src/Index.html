@@ -102,6 +102,7 @@ nav .mark{display:none}
 .pay.two{grid-template-columns:1fr 1fr;margin-top:0}.pay.two button{min-height:52px;flex-direction:row;gap:8px;border-radius:999px}
 .pay .on{background:var(--nhat);box-shadow:inset 0 0 0 1.5px var(--chinh);color:var(--chinh)}
 .done{text-align:center}.done .o1{width:64px;height:64px;border-radius:50%;background:rgba(43,150,165,.16);color:var(--nuoc);display:grid;place-items:center;margin:0 auto 12px}.done .o1 svg{width:34px;height:34px;stroke-width:2.4}
+#qr{scroll-margin:12px 0 96px}.qr{background:#fff;color:#000;border-radius:18px;border:.5px solid var(--vien);padding:8px 12px 14px;margin:14px auto 0;max-width:340px;text-align:center}.qr svg{display:block;width:min(100%,280px,44vh);height:auto;margin:0 auto;fill:#000;stroke:none}.dlg .qr p{margin:4px 0 0;overflow-wrap:anywhere}.qr .so{font:700 24px/1.2 var(--so)}.qr .mau{display:block;background:#7d5400;color:#fff;border-radius:999px;padding:5px 12px;margin:0 0 8px;font-size:15px}
 .chg{background:var(--xam);border-radius:18px;padding:14px;margin-top:14px}
 label,.lb{display:block;margin:20px 0 8px;font-weight:600}
 .amt{display:flex;gap:8px}.amt input{font:700 26px var(--so)}.amt button{flex:none}
@@ -521,6 +522,105 @@ function noteDlg(n) {
     dirty = true; closeDlg(); draw();
   };
 }
+/* ---------- QR chuyển khoản ---------- */
+/** Tạo mã QR (byte, mức sửa lỗi M, phiên bản 1 đến 10). Trả về mảng hàng, mỗi ô true là đen. */
+function taoQR(text) {
+  const data = [...new TextEncoder().encode(text)];
+  const EC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], KHOI = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5], TONG = [0, 26, 44, 70, 100, 134, 172, 196, 242, 292, 346];
+  let v = 1;
+  while (v <= 10 && data.length + (v > 9 ? 3 : 2) > TONG[v] - EC[v] * KHOI[v]) v++;
+  if (v > 10) throw new Error('Nội dung QR quá dài');
+  const cap = TONG[v] - EC[v] * KHOI[v], bits = [], n = 17 + 4 * v;
+  const them = (x, len) => { for (let i = len - 1; i >= 0; i--) bits.push(x >> i & 1); };
+  them(4, 4); them(data.length, v > 9 ? 16 : 8); data.forEach(b => them(b, 8));
+  them(0, Math.min(4, cap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+  const cw = []; for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+  for (let b = 236; cw.length < cap; b ^= 253) cw.push(b);
+  // Reed-Solomon trên GF(256)
+  const nhan = (a, b) => { let r = 0; for (; b; b >>= 1) { if (b & 1) r ^= a; a = a << 1 ^ (a & 128 ? 285 : 0); } return r; };
+  let gen = [1]; for (let i = 0, g = 1; i < EC[v]; i++, g = nhan(g, 2)) { const m = [...gen, 0]; gen.forEach((c, j) => { m[j + 1] ^= nhan(c, g); }); gen = m; }
+  const khoi = [], sua = [], ngan = Math.floor(cap / KHOI[v]), dai = cap % KHOI[v];
+  for (let i = 0, k = 0; i < KHOI[v]; i++) {
+    const len = ngan + (i >= KHOI[v] - dai ? 1 : 0), d = cw.slice(k, k += len), r = [...d, ...Array(EC[v]).fill(0)];
+    for (let j = 0; j < len; j++) { const f = r[j]; if (f) gen.forEach((c, t) => { r[j + t] ^= nhan(c, f); }); }
+    khoi.push(d); sua.push(r.slice(len));
+  }
+  const ra = [];
+  for (let i = 0; i <= ngan; i++) khoi.forEach(d => { if (i < d.length) ra.push(d[i]); });
+  for (let i = 0; i < EC[v]; i++) sua.forEach(d => ra.push(d[i]));
+  // Các hoa văn cố định
+  const M = Array.from({ length: n }, () => Array(n).fill(false)), giu = M.map(r => r.slice());
+  const dat = (y, x, d) => { if (y >= 0 && x >= 0 && y < n && x < n) { M[y][x] = !!d; giu[y][x] = true; } };
+  for (let i = 0; i < n; i++) { dat(6, i, i % 2 === 0); dat(i, 6, i % 2 === 0); }
+  [[3, 3], [3, n - 4], [n - 4, 3]].forEach(([y, x]) => { for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const k = Math.max(Math.abs(a), Math.abs(b)); dat(y + a, x + b, k !== 2 && k !== 4); } });
+  const canh = v < 2 ? [] : v < 7 ? [6, n - 7] : [6, (n - 1) / 2, n - 7];
+  canh.forEach((y, i) => canh.forEach((x, j) => {
+    const c = canh.length - 1;
+    if (!i && !j || !i && j === c || i === c && !j) return;
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) dat(y + a, x + b, Math.max(Math.abs(a), Math.abs(b)) !== 1);
+  }));
+  const dinhDang = mask => {
+    let r = mask; for (let i = 0; i < 10; i++) r = r << 1 ^ (r >> 9) * 0x537; // mức M có hai bit 00
+    const f = (mask << 10 | r) ^ 0x5412, b = i => f >> i & 1;
+    for (let i = 0; i < 6; i++) dat(i, 8, b(i));
+    dat(7, 8, b(6)); dat(8, 8, b(7)); dat(8, 7, b(8));
+    for (let i = 9; i < 15; i++) dat(8, 14 - i, b(i));
+    for (let i = 0; i < 8; i++) dat(8, n - 1 - i, b(i));
+    for (let i = 8; i < 15; i++) dat(n - 15 + i, 8, b(i));
+    dat(n - 8, 8, 1);
+  };
+  dinhDang(0);
+  if (v > 6) {
+    let r = v; for (let i = 0; i < 12; i++) r = r << 1 ^ (r >> 11) * 0x1F25;
+    for (let i = 0; i < 18; i++) { const b = (v << 12 | r) >> i & 1, a = n - 11 + i % 3, c = Math.floor(i / 3); dat(a, c, b); dat(c, a, b); }
+  }
+  let i = 0;
+  for (let x = n - 1; x > 0; x -= 2) {
+    if (x === 6) x = 5;
+    for (let k = 0; k < n; k++) for (let j = 0; j < 2; j++) {
+      const y = (x + 1 & 2) ? k : n - 1 - k; // đi lên rồi đi xuống
+      if (!giu[y][x - j] && i < ra.length * 8) { M[y][x - j] = !!(ra[i >> 3] >> 7 - (i & 7) & 1); i++; }
+    }
+  }
+  const MAT = [(y, x) => (y + x) % 2, y => y % 2, (y, x) => x % 3, (y, x) => (y + x) % 3, (y, x) => (Math.floor(y / 2) + Math.floor(x / 3)) % 2,
+    (y, x) => y * x % 2 + y * x % 3, (y, x) => (y * x % 2 + y * x % 3) % 2, (y, x) => ((y + x) % 2 + y * x % 3) % 2];
+  const phu = k => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!giu[y][x] && !MAT[k](y, x)) M[y][x] = !M[y][x]; };
+  // Chọn mặt nạ dễ quét nhất theo cách chấm điểm của chuẩn QR
+  const diem = () => {
+    let p = 0, den = 0;
+    for (const g of [(a, b) => M[a][b], (a, b) => M[b][a]]) for (let a = 0; a < n; a++) {
+      let s = ''; for (let b = 0; b < n; b++) s += g(a, b) ? 1 : 0;
+      (s.match(/0{5,}|1{5,}/g) || []).forEach(r => { p += r.length - 2; });
+      for (let b = 0; b + 11 <= n; b++) { const w = s.slice(b, b + 11); if (w === '10111010000' || w === '00001011101') p += 40; }
+    }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { den += M[y][x]; if (y && x && M[y][x] === M[y - 1][x] && M[y][x] === M[y][x - 1] && M[y][x] === M[y - 1][x - 1]) p += 3; }
+    return p + Math.floor(Math.abs(den / n / n * 20 - 10)) * 10;
+  };
+  let tot = 0, it = Infinity;
+  for (let k = 0; k < 8; k++) { phu(k); dinhDang(k); const d = diem(); if (d < it) { it = d; tot = k; } phu(k); }
+  phu(tot); dinhDang(tot);
+  return M;
+}
+/** Chuỗi VietQR chuyển nhanh tới tài khoản, có sẵn số tiền và nội dung. */
+function chuoiVietQR(b, tien, noiDung) {
+  const o = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  const nd = khongDau(noiDung).toUpperCase().replace(/[^A-Z0-9 ]/g, '').replace(/ +/g, ' ').trim().slice(0, 25);
+  const s = o('00', '01') + o('01', '12') + o('38', o('00', 'A000000727') + o('01', o('00', b.bin) + o('01', b.account)) + o('02', 'QRIBFTTA')) +
+    o('53', '704') + o('54', String(tien)) + o('58', 'VN') + o('62', o('08', nd)) + '6304';
+  let c = 0xFFFF;
+  for (const x of s) { c ^= x.charCodeAt(0) << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xFFFF; }
+  return s + c.toString(16).toUpperCase().padStart(4, '0');
+}
+function qrHtml(tien) {
+  const b = S.bank;
+  if (!b || b.error) return `<p class="warn">${b ? esc(b.error) + ' Hãy sửa' : 'Chưa có QR để khách quét. Hãy điền'} Ngân hàng, Số tài khoản và Chủ tài khoản ở tab Cài đặt trong Google Sheet, rồi bấm Tải lại. Bạn vẫn thu tiền chuyển khoản được như bình thường.</p>`;
+  const M = taoQR(b.sample ? `QR MAU NAIA POS, KHONG CHUYEN TIEN DUOC. SO TIEN ${tien} VND` : chuoiVietQR(b, tien, 'NAIA CAFE ' + (D.no || ''))), n = M.length + 8;
+  const d = M.map((r, y) => r.map((x, i) => x ? `M${i + 4} ${y + 4}h1v1h-1z` : '').join('')).join('');
+  return `<div class="qr"><svg viewBox="0 0 ${n} ${n}" role="img" aria-label="Mã QR chuyển khoản ${vnd(tien)}" shape-rendering="crispEdges"><path d="${d}"/></svg>${b.sample ? '<b class="mau">QR mẫu, chưa nhận tiền được</b>' : ''}
+    <p class="so">${vnd(tien)}</p><p>${b.sample ? 'Tên chủ tài khoản<br>Ngân hàng · Số tài khoản' : (b.holder ? '<b>' + esc(b.holder) + '</b><br>' : '') + esc(b.name) + ' · ' + esc(b.account)}</p></div>
+    <p class="note">Đưa màn hình cho khách quét. Xem ngân hàng báo đã nhận đủ tiền rồi mới bấm Đã nhận.</p>`;
+}
+
 function payDlg() {
   let m = '', t = total();
   const goi = [...new Set([t, ...[50000, 100000, 200000, 500000].map(x => Math.ceil(t / x) * x)])].slice(0, 5);
@@ -528,6 +628,7 @@ function payDlg() {
     <div class="pay">${PT.map(x => `<button data-m="${x}" aria-pressed="false">${ic(PTI[x])}${x}</button>`).join('')}</div>
     <div id="cash" hidden><label for="rec">Khách đưa</label><div class="chips" style="margin-bottom:10px">${goi.map((x, n) => `<button data-r="${x}">${n ? vnd(x) : 'Đưa đủ'}</button>`).join('')}</div>
     <input id="rec" inputmode="numeric" autocomplete="off" placeholder="Hoặc nhập số tiền"><div id="chg" class="tot" role="status" style="margin-top:14px"></div></div>
+    <div id="qr" hidden></div>
     <div class="btns"><button data-a="close">Quay lại</button><button class="pri" id="doPay" disabled>Chọn cách trả</button></div>`);
   const rec = () => so($('#rec').value);
   const tinh = () => {
@@ -538,8 +639,10 @@ function payDlg() {
   };
   $('#rec').oninput = () => { const r = rec(); $('#rec').value = r ? r.toLocaleString('vi-VN') : ''; tinh(); };
   $('#dlg').querySelectorAll('[data-m]').forEach(b => { b.onclick = () => {
-    m = b.dataset.m; $('#cash').hidden = m !== PT[0];
+    m = b.dataset.m; $('#cash').hidden = m !== PT[0]; $('#qr').hidden = m !== PT[1];
+    if (m === PT[1] && !$('#qr').innerHTML) $('#qr').innerHTML = qrHtml(t);
     $('#dlg').querySelectorAll('[data-m]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); tinh();
+    if (m === PT[1]) $('#qr').scrollIntoView({ block: 'nearest' }); // màn hình POS thấp, QR phải nằm trọn trong tầm nhìn
   }; });
   $('#dlg').querySelectorAll('[data-r]').forEach(b => { b.onclick = () => { $('#rec').value = Number(b.dataset.r).toLocaleString('vi-VN'); tinh(); }; });
   $('#doPay').onclick = () => {

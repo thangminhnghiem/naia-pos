@@ -23,3 +23,7 @@ Theo phong cách app Naia Retreat (kính mờ, chữ hệ thống, tiêu đề l
 Mục Báo cáo xem theo ngày, tuần (thứ Hai đến Chủ nhật) hoặc tháng. Tuần hoặc tháng chưa hết thì so với cùng số ngày của kỳ trước.
 
 Mỗi ngày chốt một lần, ở mục Báo cáo. Tiền đầu ngày lấy từ "Để lại cho ca sau" của lần chốt gần nhất. Chốt lại thì thêm dòng mới trong tab Chốt ngày, dòng cuối của ngày là dòng đang dùng.
+
+## QR chuyển khoản
+
+Chọn Chuyển khoản lúc thu tiền thì app tự vẽ mã VietQR có sẵn số tiền của đơn, không gọi dịch vụ ngoài. Tài khoản lấy từ ba dòng Ngân hàng, Số tài khoản, Chủ tài khoản ở tab Cài đặt trong Sheet, không để trong repo. App không biết tiền đã về hay chưa.

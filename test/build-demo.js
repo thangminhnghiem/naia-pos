@@ -28,6 +28,7 @@ function mauDuLieu(g) {
   const g = taoGoogleGia(), n = ['SpreadsheetApp','LockService','CacheService','PropertiesService','Utilities','HtmlService'];
   const app = new Function(...n, 'console', ${JSON.stringify(r('../src/Code.gs')).replace(/<\//g, '<\\/')} + '\\nreturn {api,caiDat};')(...n.map(k => g[k]), {log(){},error(){}});
   app.caiDat(); g.sheets['Cài đặt'].d[1][1] = '123456'; window.__g = g;
+  g.sheets['Cài đặt'].d.find(r => r[0] === 'Ngân hàng')[1] = 'MẪU';
   if (!/[?#]trong/.test(location.href)) mauDuLieu(g, app);
   const run = (ok) => ({ withSuccessHandler: f => run(f), withFailureHandler: () => run(ok),
     api: (...a) => { const x = JSON.parse(JSON.stringify(a)); setTimeout(() => ok(JSON.parse(JSON.stringify(app.api(...x)))), 250); } });

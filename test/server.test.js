@@ -232,6 +232,31 @@ test('kỳ chưa hết: chỉ tính tới hôm nay, so với cùng số ngày c�
   r = ky('week', '2027-05-01'); // ngày tương lai thì về hôm nay
   assert.deepEqual([r.from, r.to, r.days.length, r.prev.from, r.prev.to], ['2026-12-21', '2026-12-27', 2, '2026-12-14', '2026-12-15']);
 });
+test('tài khoản nhận chuyển khoản: tên ngân hàng, số tài khoản sai, chưa điền', () => {
+  const { g, call } = moi();
+  const dat = (k, v) => { g.sheets['Cài đặt'].d.find(r => r[0] === k)[1] = v; }, bank = () => call('boot').data.bank;
+  assert.equal(bank(), null);
+  dat('Ngân hàng', 'Ngân hàng lạ'); dat('Số tài khoản', '0012 3456.789');
+  assert.match(bank().error, /chưa nhận ra/);
+  for (const [ten, bin] of [['vietcombank', '970436'], ['VCB', '970436'], ['MB Bank', '970422'], ['TP Bank', '970423'], ['970418', '970418']]) { dat('Ngân hàng', ten); assert.equal(bank().bin, bin); }
+  assert.equal(bank().account, '00123456789');
+  dat('Số tài khoản', '12'); assert.match(bank().error, /Số tài khoản/);
+});
+test('mã QR: mọi độ dài đều có đúng cỡ, chuỗi VietQR đúng cấu trúc và mã kiểm tra', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../src/Index.html'), 'utf8');
+  const a = html.indexOf('function taoQR('), b = html.indexOf('function qrHtml(');
+  const { taoQR, chuoiVietQR } = new Function(html.match(/const khongDau = .*/)[0] + html.slice(a, b) + '\nreturn { taoQR, chuoiVietQR };')();
+  assert.equal(taoQR('a').length, 21);
+  assert.equal(taoQR('a'.repeat(213)).length, 57);
+  assert.throws(() => taoQR('a'.repeat(214)));
+  const s = chuoiVietQR({ bin: '970415', account: '0123456789' }, 375000, 'Naia Cafe – số 261222-001');
+  assert.ok(s.startsWith('00020101021238540010A00000072701240006970415011001234567890208QRIBFTTA530370454063750005802VN62'));
+  let i = 0; const muc = {};
+  while (i < s.length) { const n = +s.slice(i + 2, i + 4); muc[s.slice(i, i + 2)] = s.slice(i + 4, i + 4 + n); i += 4 + n; }
+  assert.equal(i, s.length);
+  assert.equal(muc['62'].slice(4), 'NAIA CAFE SO 261222001');
+  assert.match(muc['63'], /^[0-9A-F]{4}$/);
+});
 test('đọc giá viết nhiều kiểu', () => {
   const { app } = moi();
   assert.deepEqual([85000, '85.000', '85,000đ', '85k', 'abc'].map(app.soTien_), [85000, 85000, 85000, 85000, 0]);

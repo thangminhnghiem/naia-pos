@@ -76,6 +76,9 @@ const CAI_DAT_MAU = [
   ['Lời cảm ơn', 'Thank you & see you again!', 'In cuối bill'],
   ['Ghi chú nhanh', 'Hot, Iced, Cow milk, Oat milk, Ít đường, Không đường, Ít đá, Mang đi', 'Nút bấm nhanh khi ghi chú món'],
   ['Loại chi', 'Nguyên liệu, Rau củ và trái cây, Đồ uống, Điện nước gas, Lương, Vật dụng, Sửa chữa, Khác', 'Các loại khoản chi, cách nhau bằng dấu phẩy'],
+  ['Ngân hàng', '', 'Để hiện QR khi khách chuyển khoản. Ghi tên ngắn, ví dụ: Vietcombank, MB, BIDV, Techcombank'],
+  ['Số tài khoản', '', 'Tài khoản nhận tiền chuyển khoản. Ghi xong hãy quét thử và chuyển một số tiền nhỏ'],
+  ['Chủ tài khoản', '', 'Hiện dưới QR để khách đối chiếu trước khi chuyển'],
   ['Khổ giấy', '80', 'Khổ giấy máy in bill, tính bằng mm: 80 hoặc 58']
 ];
 
@@ -217,6 +220,7 @@ function khoiDong_() {
       name: cd['Tên quán'] || 'Naia', address: cd['Địa chỉ'] || '', phone: cd['Điện thoại'] || '',
       thanks: cd['Lời cảm ơn'] || '', paper: String(cd['Khổ giấy']).trim() === '58' ? 58 : 80
     },
+    bank: taiKhoan_(cd),
     top: Object.keys(dem).sort(function (a, b) { return dem[b] - dem[a]; }).slice(0, 12),
     open: don.filter(function (o) { return o.status === MO; }),
     station: coMayIn_(),
@@ -643,6 +647,31 @@ function docBang_(t) {
   const sh = tab_(t);
   const n = sh.getLastRow() - 1;
   return n > 0 ? sh.getRange(2, 1, n, t.head.length).getValues() : [];
+}
+
+// Mã BIN theo danh sách của Ngân hàng Nhà nước (31/12/2023). Ngân hàng không có ở đây thì ghi thẳng mã 6 số vào ô Ngân hàng.
+const NGAN_HANG = {
+  '970400': 'Saigonbank', '970403': 'Sacombank', '970405': 'Agribank', '970406': 'DongA Bank', '970407': 'Techcombank', '970408': 'GPBank',
+  '970409': 'Bac A Bank', '970410': 'Standard Chartered', '970412': 'PVcomBank', '970414': 'OceanBank', '970415': 'VietinBank', '970416': 'ACB',
+  '970418': 'BIDV', '970419': 'NCB', '970421': 'VRB', '970422': 'MB', '970423': 'TPBank', '970424': 'Shinhan Bank', '970425': 'ABBank',
+  '970426': 'MSB', '970427': 'VietABank', '970428': 'Nam A Bank', '970429': 'SCB', '970430': 'PGBank', '970431': 'Eximbank', '970432': 'VPBank',
+  '970433': 'VietBank', '970434': 'Indovina Bank', '970436': 'Vietcombank', '970437': 'HDBank', '970438': 'BaoViet Bank', '970439': 'Public Bank',
+  '970440': 'SeABank', '970441': 'VIB', '970442': 'Hong Leong Bank', '970443': 'SHB', '970446': 'Co-opBank', '970448': 'OCB', '970449': 'LPBank',
+  '970452': 'KienlongBank', '970454': 'BVBank', '970457': 'Woori Bank', '970458': 'UOB', '970459': 'CIMB'
+};
+const TEN_KHAC = { vcb: '970436', mbbank: '970422', tcb: '970407', ctg: '970415', tienphongbank: '970423', lienvietpostbank: '970449', vietcapitalbank: '970454', abb: '970425' };
+
+/** Tài khoản nhận chuyển khoản. Trả null khi chưa điền, có error khi điền chưa đúng. */
+function taiKhoan_(cd) {
+  const ten = String(cd['Ngân hàng'] || '').trim(), so = String(cd['Số tài khoản'] || '').replace(/[\s.\-]/g, '');
+  if (ten.toUpperCase() === 'MẪU') return { sample: true };
+  if (!ten && !so) return null;
+  const gon = function (x) { return x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  const khoa = gon(ten);
+  const bin = /^\d{6}$/.test(khoa) ? khoa : TEN_KHAC[khoa] || Object.keys(NGAN_HANG).filter(function (b) { return gon(NGAN_HANG[b]) === khoa; })[0];
+  if (!bin) return { error: ten ? 'App chưa nhận ra ngân hàng "' + ten + '".' : 'Chưa ghi tên ngân hàng.' };
+  if (!/^[A-Za-z0-9]{4,19}$/.test(so)) return { error: 'Số tài khoản chưa đúng.' };
+  return { bin: bin, name: NGAN_HANG[bin] || ten, account: so, holder: String(cd['Chủ tài khoản'] || '').trim() };
 }
 
 function docCaiDat_() {
