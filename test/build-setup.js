@@ -9,20 +9,20 @@ const html = `<!DOCTYPE html>
 <meta name="claude:search" content="Hướng dẫn cài app bán hàng tạm Naia POS lên Google Sheet và Google Apps Script cho người không biết code. Từng bước đánh số, có nút chép code, ô đánh dấu đã làm, phần cài máy in bill và phần xử lý lỗi thường gặp.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1822);--ink:light-dark(#1e2730,#e6edf3);--teal:light-dark(#2a5c8c,#8fc1ee);--soft:light-dark(#e5edf5,#1c3145);--line:light-dark(#cdd8e3,#334a61)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17171a);--ink:light-dark(#241f1e,#f0ecea);--chinh:light-dark(#b23a22,#ff9d88);--soft:light-dark(#fff0ec,#33231f);--line:light-dark(#eadbd6,#4a3a36)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
-header{background:#2a5c8c;color:#fff;padding:36px 16px}
+header{background:#ff8369;color:#35100a;padding:36px 16px}
 header>*,main{max-width:760px;margin-inline:auto}
 h1{font-size:36px;line-height:1.1;margin-block:0 10px}header p{margin-block:0}
 main{padding:8px 16px 60px}h2{font-size:23px;margin:36px 0 8px}
 .st{display:grid;grid-template-columns:32px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
-.st input{width:26px;height:26px;accent-color:#2a5c8c;margin:2px 0 0}
+.st input{width:26px;height:26px;accent-color:#b23a22;margin:2px 0 0}
 .st p{margin:0 0 8px}.st:has(input:checked) div{opacity:.55}
-button{font:inherit;font-weight:600;min-height:46px;padding:8px 18px;border:0;border-radius:999px;background:#2a5c8c;color:#fff;cursor:pointer}
-button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #8db8df;outline-offset:2px}
-a{color:var(--teal)}code{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:15px;overflow-wrap:anywhere}
+button{font:inherit;font-weight:600;min-height:46px;padding:8px 18px;border:0;border-radius:999px;background:#ff8369;color:#35100a;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--chinh);outline-offset:2px}
+a{color:var(--chinh)}code{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:15px;overflow-wrap:anywhere}
 .box{background:var(--soft);border-radius:12px;padding:14px 16px;margin:14px 0}.box p{margin:0}
 details{border-top:1px solid var(--line);padding:12px 0}summary{font-weight:600;cursor:pointer;min-height:30px}
 textarea{width:100%;height:140px;margin-top:8px;font:13px monospace}
