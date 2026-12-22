@@ -95,7 +95,7 @@ nav .mark{display:none}
 .dlg>div{position:relative;background:var(--dac);width:100%;max-width:560px;max-height:92vh;overflow:auto;overscroll-behavior:contain;border-radius:26px 26px 0 0;padding:30px 18px calc(18px + env(safe-area-inset-bottom));outline:0;box-shadow:0 -10px 40px rgba(20,20,30,.2);animation:len .36s cubic-bezier(.2,.9,.25,1)}
 .dlg>div:before{content:"";position:absolute;top:9px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--ctl);opacity:.5}
 @keyframes mo{from{opacity:0}}@keyframes len{from{transform:translateY(60px);opacity:0}}
-@media(min-width:600px){.dlg{align-items:center;padding:16px}.dlg>div{border-radius:26px;padding:26px 24px 24px}.dlg>div:before{display:none}}
+@media(min-width:600px){.dlg{align-items:center;padding:16px}.dlg>div{border-radius:26px;padding:26px 24px 24px}.dlg>div:before{display:none}.dlg .btns{bottom:-24px!important;margin-bottom:-24px!important;padding-bottom:24px!important}}
 .dlg h2{margin:0 0 8px;font-size:23px}.dlg p{margin:8px 0}
 .btns{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}.btns button{flex:1 1 auto;min-height:52px}.dlg .btns{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));margin-bottom:calc(-18px - env(safe-area-inset-bottom));padding:10px 0 calc(18px + env(safe-area-inset-bottom));margin-top:12px;background:var(--dac)}
 .pay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.pay button{flex-direction:column;min-height:84px;padding:8px 4px;gap:5px;font-size:15px;border-radius:18px}
@@ -113,6 +113,8 @@ label,.lb{display:block;margin:20px 0 8px;font-weight:600}
 .list>*:last-child{border-bottom:0}.list b{font-weight:600}.list small{color:var(--mo);font-size:13.5px}.list .row{color:var(--chu);gap:10px;justify-content:flex-start}.list .row svg{color:var(--chinh)}
 .list>button:active{transform:none!important;opacity:.6}
 .void{text-decoration:line-through;color:var(--mo)}
+.chot{display:inline-flex;align-items:center;gap:8px}.chot svg{color:var(--nuoc);stroke-width:2.4}.lech{color:var(--dat)}.lechd:empty{display:none}.lechd{margin:8px 0 0;font:700 20px/1.2 var(--so)}
+.tinh{background:var(--xam);border-radius:16px;padding:6px 16px;margin-top:14px}.tinh .row{padding:8px 0}.tinh .row:last-child{border-top:.5px solid var(--vien);font-size:19px}
 .warn,.ok{border-radius:14px;padding:12px 16px;margin:10px 0 14px}.warn{background:var(--gapn);color:var(--dat)}.ok{background:var(--xam)}
 #toast{position:fixed;left:16px;right:16px;top:calc(14px + var(--ban,0px) + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:min(480px,calc(100% - 32px));background:#1c1c1e;color:#fff;border-radius:22px;padding:13px 20px;font-weight:600;z-index:40;text-align:center;pointer-events:none;box-shadow:0 10px 30px #0004;animation:roi .3s cubic-bezier(.2,.9,.25,1)}
 @keyframes roi{from{transform:translateY(-16px);opacity:0}}
@@ -207,7 +209,7 @@ const IC = {
   cash: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', bank: 'M4 9h16M7 6L4 9l3 3M20 15H4M17 12l3 3-3 3',
   card: 'M3 6h18v12H3zM3 10h18', print: 'M7 8V4h10v4M7 17H4V8h16v9h-3M7 14h10v6H7z',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', swap: 'M7 4L4 7l3 3M4 7h13M17 20l3-3-3-3M20 17H7', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',
-  bell: 'M4 18h16M6 18a6 6 0 0 1 12 0M12 9v3M10 9h4'
+  lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', bell: 'M4 18h16M6 18a6 6 0 0 1 12 0M12 9v3M10 9h4'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const MARK = '<div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.1 15.5V3M9.1 5.6C10.8 3.7 12.5 3 14.8 3c3.4 0 5.8 2.5 5.8 5.8v6.7M2.3 20.6C3.8 18 5.3 17.1 7 17.1c3 0 7.4 3.7 10.5 3.7 1.7 0 2.9-.9 4.2-2.7"/></svg></div>';
@@ -390,11 +392,21 @@ function reportV() {
     <div class="card kq">Còn lại (thu trừ chi)<div class="tot ${rep.net < 0 ? 'am' : ''}">${vnd(rep.net)}</div></div>
     <div class="os"><div class="o">Thu từ ${rep.count} đơn<b class="num">${vnd(rep.total)}</b></div><div class="o">Đã chi<b class="num">${vnd(rep.spendTotal)}</b></div></div>
     ${rep.openCount ? `<div class="ok" style="margin-top:14px">Còn ${rep.openCount} đơn chưa thu tiền, chưa tính vào đây.</div>` : ''}
+    ${chotHtml()}
     <div class="two-col" style="margin-top:24px"><div><h2>Đã thu</h2><div class="list">${PT.map(m => `<div><span class="row">${ic(PTI[m])}${m}</span><b class="num">${vnd(rep.byMethod[m])}</b></div>`).join('')}</div>
     <p class="note">Tiền mặt thu trừ tiền mặt chi: <b class="num">${vnd(rep.byMethod[PT[0]] - rep.spendByMethod[PT[0]])}</b>. Chưa tính tiền lẻ có sẵn trong két.</p>
     <h2>Các đơn</h2>${rep.orders.length ? `<div class="list">${rep.orders.map((o, n) => { const h = o.status === 'Đã hủy'; return `<button data-a="see" data-n="${n}"><span><span class="${h ? 'void' : ''}">${esc(tenDon(o))}</span><br><small>${h ? 'Đã hủy: ' + esc(o.reason) : esc(o.paidAt.slice(11, 16)) + ' · ' + esc(o.method)}</small></span><b class="num ${h ? 'void' : ''}">${vnd(o.total)}</b></button>`; }).join('')}</div>` : `<div class="card">${empty('cup', 'Chưa có đơn nào', 'Đơn đã thu tiền trong ngày sẽ hiện ở đây.')}</div>`}</div>
     <div><h2>Khoản chi</h2>${spendList()}
     ${rep.items.length ? `<h2>Món đã bán</h2><div class="list">${rep.items.map(i => `<div><span>${esc(i.name)}<br><small>${i.qty} phần</small></span><b class="num">${vnd(i.total)}</b></div>`).join('')}</div>` : ''}</div></div></div>` + nav();
+}
+const gioChot = c => c.at.slice(11, 16) + (c.at.slice(0, 10) === c.day ? '' : ' ngày ' + ngayVN(c.at.slice(0, 10)));
+const lechChu = d => d === 0 ? 'Khớp' : d > 0 ? 'Thừa ' + vnd(d) : 'Thiếu ' + vnd(-d);
+function chotHtml() {
+  const c = rep.close, nut = t => `<button class="pri big full" data-a="chot">${ic('lock')}${t}</button>`;
+  if (!c) return rep.count || rep.spend.length ? `<div style="margin-top:14px">${nut(rep.day === rep.today ? 'Chốt ngày hôm nay' : 'Chốt ngày ' + ngayVN(rep.day))}</div>` : '';
+  return `<div class="card" style="margin-top:14px"><div class="row"><b class="chot">${ic('check')}Đã chốt lúc ${gioChot(c)}</b>${rep.closeStale || c.counted == null ? '' : `<b class="${c.diff ? 'lech' : ''}">${lechChu(c.diff)}</b>`}</div>
+    ${rep.closeStale ? '<div class="warn">Có đơn hoặc khoản chi thay đổi sau khi chốt. Hãy chốt lại để phiếu đúng số liệu.</div>' : `<p class="note">Tiền mặt phải có ${vnd(c.due)}${c.counted == null ? ', chưa đếm két' : ', đếm được ' + vnd(c.counted)}. Để lại cho ngày sau ${vnd(c.left)}${c.note ? '. Ghi chú: ' + esc(c.note) : ''}</p>`}
+    <div class="btns" style="margin-top:12px">${rep.closeStale ? nut('Chốt lại') : `<button data-a="chot">Chốt lại</button><button class="pri" data-a="inChot">${ic('print')}Phiếu chốt</button>`}</div></div>`;
 }
 function setV() {
   return head('Thiết bị') + `<div class="wrap"><div class="two-col"><div style="margin-bottom:24px"><h2 style="margin-top:4px">Sửa menu, giá, loại chi</h2><p>Mở Google Sheet của Naia, sửa ở tab Menu hoặc Cài đặt, rồi bấm Tải lại ở góc trên bên phải. Món tạm hết thì bỏ dấu tích ở cột Đang bán.</p>
@@ -512,6 +524,43 @@ function seeSpendDlg(c) {
     run(async () => { await call('voidSpend', { id: c.id, reason }); closeDlg(); rep = await call('report', { day: rep.day }); draw(); toast('Đã hủy khoản chi'); });
   };
 }
+function chotDlg(cu) {
+  const c = cu || { id: uid(), float: '', counted: '', left: '', note: '' };
+  const cu1 = rep.close, tr = rep.prevClose, chu = n => n ? n.toLocaleString('vi-VN') : '';
+  if (!cu) { c.float = chu(cu1 ? cu1.float : tr ? tr.left : 0); if (cu1) c.note = cu1.note; }
+  const thu = rep.byMethod[PT[0]], chi = rep.spendByMethod[PT[0]];
+  dlg(`<h2>Chốt ngày ${ngayVN(rep.day)}</h2>
+    ${rep.openCount ? `<div class="warn">Còn ${rep.openCount} đơn chưa thu tiền. Tiền của các đơn này không nằm trong lần chốt.</div>` : ''}
+    <label for="cFl">Tiền mặt có sẵn đầu ngày</label><input id="cFl" inputmode="numeric" autocomplete="off" placeholder="Để trống nếu không có" value="${esc(c.float)}">
+    ${tr && !cu1 ? `<p class="note">Lấy từ tiền để lại lúc chốt ngày ${ngayVN(tr.day)}. Nếu khác thực tế, bạn sửa lại.</p>` : ''}
+    ${rep.unclosed.length ? `<div class="warn">Chưa chốt ngày ${rep.unclosed.map(ngayVN).join(', ')}. Nên chốt ngày đó trước để tiền đầu ngày đúng.</div>` : ''}
+    <div class="tinh"><div class="row"><span>Tiền mặt đã thu</span><span class="num">+ ${vnd(thu)}</span></div><div class="row"><span>Tiền mặt đã chi</span><span class="num">− ${vnd(chi)}</span></div>
+    <div class="row"><b>Phải có trong két</b><b class="num" id="cDue"></b></div></div>
+    <label for="cCt">Tiền mặt đếm được</label><input id="cCt" inputmode="numeric" autocomplete="off" placeholder="Để trống nếu không đếm" value="${esc(c.counted)}"><p id="cDf" role="status" class="lechd"></p>
+    <label for="cLe">Tiền để lại cho ngày sau</label><input id="cLe" inputmode="numeric" autocomplete="off" placeholder="Để trống nếu để lại hết" value="${esc(c.left)}"><p id="cOu" role="status" class="note"></p>
+    <label for="cNo">Ghi chú (không bắt buộc)</label><input id="cNo" maxlength="200" placeholder="Ví dụ: thiếu do thối nhầm" value="${esc(c.note)}">
+    <div class="btns"><button data-a="close">Quay lại</button><button class="pri" id="cOk">Chốt ngày</button></div>`);
+  const tinh = () => {
+    const can = so($('#cFl').value) + thu - chi, dem = $('#cCt').value;
+    $('#cDue').textContent = vnd(can);
+    $('#cDf').textContent = dem ? lechChu(so(dem) - can) : '';
+    const co = Math.max(0, dem ? so(dem) : can), le = $('#cLe').value ? so($('#cLe').value) : co;
+    $('#cOu').textContent = le > co ? 'Nhiều hơn tiền đang có trong két (' + vnd(co) + ').' : 'Để lại ' + vnd(le) + ', rút ra ' + vnd(co - le) + '.';
+    $('#cOu').classList.toggle('lech', le > co); $('#cOk').disabled = le > co;
+    $('#cDf').classList.toggle('lech', !!dem && so(dem) !== can);
+  };
+  ['#cFl', '#cCt', '#cLe'].forEach(q => { $(q).oninput = () => { const v = $(q).value.replace(/\D/g, ''); $(q).value = v ? Number(v).toLocaleString('vi-VN') : ''; tinh(); }; });
+  tinh();
+  $('#cOk').onclick = () => run(async () => {
+    const p = { id: c.id, day: rep.day, float: $('#cFl').value, counted: $('#cCt').value, left: $('#cLe').value, note: $('#cNo').value.trim() };
+    try { await call('closeDay', { ...p, total: rep.total, spendTotal: rep.spendTotal }); }
+    catch (e) {
+      if (e.code === 'DOI') { rep = await call('report', { day: rep.day }); draw(); chotDlg(p); } // giữ số đã nhập, chỉ cập nhật thu chi
+      throw e;
+    }
+    rep = await call('report', { day: rep.day }); closeDlg(); draw(); toast('Đã chốt ngày ' + ngayVN(rep.day));
+  });
+}
 function customDlg() {
   dlg(`<h2>Món không có trong menu</h2><label for="cn">Tên món</label><input id="cn" maxlength="80"><label for="cp">Giá (đồng)</label><input id="cp" inputmode="numeric" placeholder="Ví dụ: 50.000">
     <div class="btns"><button data-a="close">Quay lại</button><button class="pri" id="okC">Thêm vào đơn</button></div>`);
@@ -525,10 +574,37 @@ function customDlg() {
 }
 
 /* ---------- In ---------- */
+const TEN_PHIEU = { bill: 'Bill', kitchen: 'Phiếu bếp', close: 'Phiếu chốt ngày' };
+/** Nội dung phiếu chốt, dùng chung cho bản xem trên màn hình và bản in qua RawBT. */
+function dongChot(j) {
+  const c = j.close, L = [], d = (l, r, o) => L.push({ l, r: r || '', ...o }), ke = () => L.push({ hr: 1 });
+  d(S.shop.name, '', { size: 38, b: 1, c: 1 }); d('PHIẾU CHỐT NGÀY', '', { size: 30, b: 1, c: 1 });
+  d(ngayVN(j.day) + ' · chốt lúc ' + gioChot(c), '', { c: 1 }); ke();
+  d('Tổng thu (' + j.count + ' đơn)', vnd(j.total), { b: 1 });
+  PT.forEach(m => d('  ' + m, vnd(j.byMethod[m]))); ke();
+  d('Tổng chi', vnd(j.spendTotal), { b: 1 });
+  Object.keys(j.spendByType).forEach(k => d('  ' + k, vnd(j.spendByType[k]))); ke();
+  d('CÒN LẠI', vnd(j.net), { size: 34, b: 1 }); ke();
+  d('Tiền mặt trong két', '', { b: 1 });
+  d('  Đầu ngày', vnd(c.float)); d('  Thu tiền mặt', '+ ' + vnd(c.cash)); d('  Chi tiền mặt', '- ' + vnd(c.spendCash));
+  d('  Phải có', vnd(c.due), { b: 1 });
+  d('  Đếm được', c.counted == null ? 'Chưa đếm' : vnd(c.counted));
+  if (c.counted != null) d('  Chênh lệch', lechChu(c.diff), { b: 1 });
+  d('  Để lại ngày sau', vnd(c.left), { b: 1 }); if (c.out) d('  Rút ra', vnd(c.out));
+  ke();
+  if (j.voidCount) d('Đơn hủy: ' + j.voidCount, vnd(j.voidTotal));
+  if (c.openCount) d('Đơn chưa thu tiền lúc chốt', String(c.openCount));
+  if (c.note) d('Ghi chú: ' + c.note);
+  if (j.voidCount || c.openCount || c.note) ke();
+  if (j.items.length) { d('Món đã bán', '', { b: 1 }); j.items.forEach(i => d('  ' + i.qty + ' × ' + i.name, vnd(i.total))); ke(); }
+  d('Người chốt: ........................');
+  return L;
+}
 function paper(job) {
   const w = `style="--pw:${S.shop.paper === 58 ? 48 : 72}mm"`;
   if (job.type === 'kitchen') return `<div class="bill k" ${w}><h3>BẾP · ${esc(soDon(job))}</h3><p>${job.label ? esc(job.label) + ' · ' : ''}${esc(job.time.slice(11, 16))}</p><hr>
     ${job.items.map(i => `<div class="r"><span>${i.qty} × ${esc(i.name)}</span></div>${i.note ? `<div>&nbsp;&nbsp;→ ${esc(i.note)}</div>` : ''}`).join('')}<hr></div>`;
+  if (job.type === 'close') return `<div class="bill" ${w}>${dongChot(job).map(t => t.hr ? '<hr>' : `<div class="r" style="${t.c ? 'justify-content:center;text-align:center;' : ''}${t.b ? 'font-weight:700;' : ''}${t.size ? 'font-size:' + t.size / 2 + 'px;' : ''}${/^ /.test(t.l) ? 'padding-left:10px' : ''}"><span>${esc(t.l.trim())}</span>${t.r ? `<span>${esc(t.r)}</span>` : ''}</div>`).join('')}</div>`;
   const o = job.order, s = S.shop, tt = o.status === 'Đã thanh toán';
   return `<div class="bill" ${w}><h3>${esc(s.name)}</h3>${s.address ? `<p>${esc(s.address)}</p>` : ''}${s.phone ? `<p>${esc(s.phone)}</p>` : ''}<hr>
     <div class="r"><span>${esc(o.no)}</span><span>${esc((o.paidAt || o.openedAt).slice(0, 16))}</span></div><hr>
@@ -542,7 +618,7 @@ function printHere(job) {
   if (station === 'rawbt') { cho.push(job); veCho(); return; }
   $('#print').innerHTML = paper(job);
   if (station === 'pc') { window.print(); return; }
-  dlg(`<h2>${job.type === 'bill' ? 'Bill' : 'Phiếu bếp'}</h2><p class="note">Đưa màn hình này cho ${job.type === 'bill' ? 'khách' : 'bếp'} xem.</p><div class="paper">${paper(job)}</div>
+  dlg(`<h2>${TEN_PHIEU[job.type]}</h2><p class="note">${job.type === 'close' ? 'Khi nối được máy in, phiếu sẽ in ra như dưới đây.' : `Đưa màn hình này cho ${job.type === 'bill' ? 'khách' : 'bếp'} xem.`}</p><div class="paper">${paper(job)}</div>
     <div class="btns"><button id="pr">In từ máy này</button><button class="pri" data-a="close">Đóng</button></div>`);
   $('#pr').onclick = () => window.print();
 }
@@ -555,7 +631,7 @@ async function printBill(o) {
 function veCho() {
   const j = cho[0];
   if (!j) { $('#cho').innerHTML = ''; return; }
-  const ten = j.type === 'bill' ? 'bill ' + soDon(j.order).toLowerCase() : 'phiếu bếp ' + soDon(j).toLowerCase();
+  const ten = j.type === 'close' ? 'phiếu chốt ' + ngayVN(j.day) : j.type === 'bill' ? 'bill ' + soDon(j.order).toLowerCase() : 'phiếu bếp ' + soDon(j).toLowerCase();
   $('#cho').innerHTML = `<a target="_top" href="${rawbtLink(j)}">In ${esc(ten)}${cho.length > 1 ? ` (còn ${cho.length} phiếu)` : ''}</a>`;
   // Đợi link chạy xong mới đổi sang phiếu kế tiếp.
   $('#cho a').onclick = () => setTimeout(() => { cho.shift(); veCho(); }, 600);
@@ -575,7 +651,8 @@ function veBill(job) {
     dong((job.label ? job.label + ' · ' : '') + job.time.slice(11, 16), '', { c: 1 }); ke();
     job.items.forEach(i => { dong(i.qty + ' × ' + i.name, '', { size: 34, b: 1 }); if (i.note) dong('   → ' + i.note, '', { size: 30 }); });
     ke();
-  } else {
+  } else if (job.type === 'close') dongChot(job).forEach(t => t.hr ? ke() : dong(t.l, t.r, t));
+  else {
     const o = job.order, s = S.shop;
     dong(s.name, '', { size: 38, b: 1, c: 1 });
     [s.address, s.phone].filter(Boolean).forEach(t => dong(String(t), '', { c: 1, size: 22 })); ke();
@@ -732,6 +809,11 @@ const act = {
       draw(); toast('Đã lưu khoản chi ' + vnd(c.amount));
     });
   },
+  chot: () => chotDlg(),
+  inChot: () => run(async () => {
+    const r = await call('printClose', { day: rep.day, local: !!station });
+    if (r.queued) toast('Đã gửi phiếu chốt sang máy in ở quầy'); else printHere(r.job);
+  }),
   see: b => seeDlg(rep.orders[b.dataset.n]),
   test: () => printHere({ type: 'bill', order: { no: 'IN-THU', openedAt: S.today + ' 00:00', items: [{ name: 'In thử: Cà phê sữa đá', qty: 1, price: 1000, note: 'ít đường' }], total: 1000 } }),
   logout: () => { token = null; S = null; nho.set('token', null); draw(); }

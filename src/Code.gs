@@ -59,6 +59,12 @@ const TABS = {
     head: ['Ngày', 'Giờ nhập', 'Loại chi', 'Số tiền', 'Cách trả', 'Ghi chú', 'Trạng thái', 'Lý do hủy', 'ID'],
     text: [1, 2, 3, 6, 8, 9]
   },
+  closes: {
+    name: 'Chốt ngày',
+    head: ['Ngày', 'Chốt lúc', 'Số đơn', 'Tổng thu', 'Thu tiền mặt', 'Thu chuyển khoản', 'Thu thẻ', 'Tổng chi', 'Chi tiền mặt',
+      'Còn lại (thu trừ chi)', 'Tiền mặt đầu ngày', 'Tiền mặt phải có', 'Tiền mặt đếm được', 'Chênh lệch', 'Để lại cho ngày sau', 'Rút ra', 'Đơn chưa thu', 'Ghi chú', 'ID'],
+    text: [1, 2, 18, 19]
+  },
   queue: { name: 'Hàng đợi in', head: ['ID', 'Lúc (ms)', 'Trạng thái', 'Nội dung'], text: [1, 4] }
 };
 
@@ -147,7 +153,7 @@ function api(token, action, p) {
     if (!token || token !== maToken_()) throw loi_('PIN', 'Cần nhập mã PIN.');
     const doc = { boot: khoiDong_, order: xemDon_, report: baoCao_ };
     const ghi = { save: luuDon_, kitchen: baoBep_, pay: thanhToan_, void: huyDon_, printBill: inBill_, poll: layLenhIn_,
-      spend: ghiChi_, voidSpend: huyChi_ };
+      spend: ghiChi_, voidSpend: huyChi_, closeDay: chotNgay_, printClose: inChot_ };
     if (doc[action]) return { ok: true, data: doc[action](p) };
     if (!ghi[action]) throw loi_('SAI', 'Thao tác không hợp lệ.');
     // Không có lệnh in nào chờ thì khỏi khóa, để máy in hỏi liên tục không làm chậm máy bán hàng.
@@ -251,7 +257,23 @@ function baoCao_(p) {
     tongChi += c.amount;
     chiTheo[c.method] = (chiTheo[c.method] || 0) + c.amount;
   });
+  const huy = don.filter(function (o) { return o.status === DA_HUY; });
+  const cacChot = docChot_();
+  const chot = cacChot.filter(function (c) { return c.day === day; }).pop() || null;
+  // Tiền đầu ngày là tiền để lại ở lần chốt gần nhất của những ngày trước.
+  const truoc = cacChot.reduce(function (m, c) { return c.day < day && (!m || c.day >= m.day) ? c : m; }, null);
+  const quenChot = {};
+  if (truoc) {
+    all.forEach(function (o) { if (o.status === DA_TT && o.day > truoc.day && o.day < day) quenChot[o.day] = 1; });
+    docChi_().forEach(function (c) { if (c.status !== DA_HUY && c.day > truoc.day && c.day < day) quenChot[c.day] = 1; });
+  }
   return {
+    close: chot,
+    prevClose: truoc && { day: truoc.day, left: truoc.left }, unclosed: Object.keys(quenChot).sort(),
+    // Có bán thêm, hủy đơn hoặc sửa khoản chi sau lúc chốt thì phiếu cũ không còn đúng.
+    closeStale: !!chot && (chot.total !== total || chot.count !== paid.length || chot.cash !== byMethod[PT[0]] ||
+      chot.spendTotal !== tongChi || chot.spendCash !== chiTheo[PT_CHI[0]]),
+    voidCount: huy.length, voidTotal: huy.reduce(function (s, o) { return s + o.total; }, 0),
     spend: chi.reverse(), spendTotal: tongChi, spendByMethod: chiTheo, net: total - tongChi, today: homNay_(),
     day: day, total: total, count: paid.length, byMethod: byMethod,
     items: Object.keys(mon).map(function (k) { return mon[k]; }).sort(function (a, b) { return b.qty - a.qty; }),
@@ -376,6 +398,57 @@ function docChi_() {
   }).filter(function (c) { return c.id; });
 }
 
+/* ---------- Chốt ngày ---------- */
+
+/** Ghi một dòng chốt ngày. Chốt lại thì thêm dòng mới, dòng cũ giữ nguyên; dòng cuối của ngày là dòng đang dùng. */
+function chotNgay_(p) {
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(p.id || '')) throw loi_('SAI', 'Mã chốt ngày không hợp lệ.');
+  const cu = docChot_().filter(function (c) { return c.id === p.id; })[0];
+  if (cu) return cu;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.day || '') || p.day > homNay_()) throw loi_('SAI', 'Ngày chốt không được sau hôm nay.');
+  const r = baoCao_({ day: p.day });
+  if (Number(p.total) !== r.total || Number(p.spendTotal) !== r.spendTotal) {
+    throw loi_('DOI', 'Vừa có đơn hoặc khoản chi mới. Số liệu đã được cập nhật, hãy xem lại rồi chốt.');
+  }
+  const trong = function (v) { return v === '' || v == null; };
+  const dau = trong(p.float) ? 0 : soTien_(p.float);
+  const phaiCo = dau + r.byMethod[PT[0]] - r.spendByMethod[PT_CHI[0]];
+  const dem = trong(p.counted) ? null : soTien_(p.counted);
+  const conLai = dem === null ? phaiCo : dem;
+  const deLai = trong(p.left) ? Math.max(0, conLai) : soTien_(p.left);
+  if (deLai > Math.max(0, conLai)) throw loi_('SAI', 'Tiền để lại nhiều hơn số tiền mặt đang có trong két.');
+  taoTab_(SpreadsheetApp.getActiveSpreadsheet(), TABS.closes); // app nâng từ bản cũ chưa có tab này
+  tab_(TABS.closes).appendRow([p.day, bayGio_(), r.count, r.total, r.byMethod[PT[0]], r.byMethod[PT[1]], r.byMethod[PT[2]], r.spendTotal,
+    r.spendByMethod[PT_CHI[0]], r.net, dau, phaiCo, dem === null ? '' : dem, dem === null ? '' : dem - phaiCo, deLai, Math.max(0, conLai) - deLai, r.openCount,
+    chu_(p.note, 200), p.id].map(oAnToan_));
+  return docChot_().pop();
+}
+
+function docChot_() {
+  if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TABS.closes.name)) return [];
+  return docBang_(TABS.closes).map(function (r) {
+    return {
+      day: String(r[0]), at: String(r[1]), count: Number(r[2]) || 0, total: Number(r[3]) || 0, cash: Number(r[4]) || 0,
+      spendTotal: Number(r[7]) || 0, spendCash: Number(r[8]) || 0, float: Number(r[10]) || 0, due: Number(r[11]) || 0,
+      counted: r[12] === '' ? null : Number(r[12]), diff: r[13] === '' ? null : Number(r[13]), left: Number(r[14]) || 0, out: Number(r[15]) || 0,
+      openCount: Number(r[16]) || 0, note: String(r[17]), id: String(r[18])
+    };
+  }).filter(function (c) { return c.id; });
+}
+
+function inChot_(p) {
+  const r = baoCao_(p);
+  if (!r.close) throw loi_('KHONGCO', 'Ngày này chưa chốt.');
+  if (r.closeStale) throw loi_('SAI', 'Số liệu đã thay đổi sau khi chốt. Hãy chốt lại rồi in.');
+  const loai = {};
+  r.spend.forEach(function (c) { if (c.status !== DA_HUY) loai[c.type] = (loai[c.type] || 0) + c.amount; });
+  const job = {
+    type: 'close', close: r.close, day: r.day, count: r.count, total: r.total, byMethod: r.byMethod, net: r.net,
+    spendTotal: r.spendTotal, spendByType: loai, voidCount: r.voidCount, voidTotal: r.voidTotal, items: r.items
+  };
+  return { job: job, queued: guiIn_(job, p.local) };
+}
+
 /** Kiểm tra dữ liệu từ app gửi lên và ghép vào đơn đang có. Giá luôn lấy từ Sheet, không tin giá app gửi. */
 function apDung_(p) {
   if (!/^[A-Za-z0-9-]{8,64}$/.test(p.id || '')) throw loi_('SAI', 'Mã đơn không hợp lệ.');
@@ -472,7 +545,7 @@ function taoTab_(ss, t) {
   if (ss.getSheetByName(t.name)) return;
   const sh = ss.insertSheet(t.name);
   t.text.forEach(function (c) { sh.getRange(1, c, sh.getMaxRows(), 1).setNumberFormat('@'); });
-  sh.getRange(1, 1, 1, t.head.length).setValues([t.head]).setFontWeight('bold').setBackground('#dcefe9');
+  sh.getRange(1, 1, 1, t.head.length).setValues([t.head]).setFontWeight('bold').setBackground('#ececef');
   sh.setFrozenRows(1);
 }
 
@@ -564,7 +637,7 @@ function capNhatDoanhThu_() {
   Object.keys(ngay).forEach(function (k) { ngay[k][8] = ngay[k][2] - ngay[k][7]; });
   const rows = Object.keys(ngay).sort().reverse().map(function (k) { return ngay[k]; });
   const sh = tab_(TABS.days);
-  sh.getRange(1, 1, 1, 9).setValues([TABS.days.head]).setFontWeight('bold').setBackground('#dcefe9');
+  sh.getRange(1, 1, 1, 9).setValues([TABS.days.head]).setFontWeight('bold').setBackground('#ececef');
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 9).clearContent();
   if (rows.length) sh.getRange(2, 1, rows.length, 9).setValues(rows);
 }

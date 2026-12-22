@@ -3,7 +3,7 @@
 App bán hàng tạm cho Naia Cafe, dùng đến khi chuyển sang KiotViet. Chạy trên Google Apps Script, dữ liệu nằm trong Google Sheet.
 
 - `src/Code.gs`, `src/Index.html`: hai file dán vào Apps Script.
-- `test/server.test.js`: kiểm tra phần tính tiền, đơn, khoản chi, hàng đợi in. Chạy: `node --test test/server.test.js`
+- `test/server.test.js`: kiểm tra phần tính tiền, đơn, khoản chi, chốt ngày, hàng đợi in. Chạy: `node --test test/server.test.js`
 - `test/build-demo.js`: tạo bản dùng thử ở `demo/`. `test/build-setup.js`: tạo trang hướng dẫn cài đặt ở `setup/`.
 
 Giá luôn lấy từ tab Menu. Đơn bị hủy vẫn được giữ lại, không xóa.
@@ -17,3 +17,7 @@ Không đưa link Google Sheet, link `/exec`, mã PIN hay dữ liệu bán hàng
 ## Giao diện
 
 Theo phong cách app Naia Retreat (kính mờ, chữ hệ thống, tiêu đề lớn), màu nhấn đỏ `#c62232`. Chạy trên iPhone và máy POS Android: từ 820px trở lên, menu và đơn nằm cạnh nhau. Khách trả sau nằm ở danh sách đơn chưa thu tiền, không chọn bàn.
+
+## Chốt ngày
+
+Mỗi ngày chốt một lần, ở mục Thu chi. Tiền đầu ngày lấy từ "Để lại cho ngày sau" của lần chốt gần nhất. Chốt lại thì thêm dòng mới trong tab Chốt ngày, dòng cuối của ngày là dòng đang dùng.

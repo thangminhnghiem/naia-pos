@@ -129,6 +129,52 @@ test('nâng từ bản chưa có khoản chi: giữ PIN, menu, đơn; chạy đ�
   assert.equal(call('report', {}).data.count, 1);
   assert.equal(g.sheets['Khoản chi'].getLastRow(), 2);
 });
+test('chốt ngày: tiền phải có, chênh lệch, chốt lại, phiếu in', () => {
+  const { g, call } = moi();
+  delete g.sheets['Chốt ngày']; // app nâng từ bản cũ
+  call('pay', { id: ID, ver: 0, items: [mon('M001', 3)], method: 'Tiền mặt', total: 300000 });
+  call('pay', { id: 'don-00000002', ver: 0, items: [mon('M001')], method: 'Thẻ', total: 100000 });
+  call('spend', { id: 'chi-00000001', amount: 120000, type: 'Nguyên liệu', method: 'Tiền mặt' });
+  call('spend', { id: 'chi-00000002', amount: 30000, type: 'Nguyên liệu', method: 'Chuyển khoản' });
+  const day = call('report', {}).data.day, c = { id: 'chot-0000001', day, float: '500.000', counted: 670000, note: '=thiếu', total: 400000, spendTotal: 150000 };
+  assert.equal(call('report', {}).data.close, null);
+  assert.equal(call('printClose', { day }).code, 'KHONGCO');
+  assert.equal(call('closeDay', { ...c, total: 300000 }).code, 'DOI');
+  assert.equal(call('closeDay', { ...c, day: '2999-01-01' }).code, 'SAI');
+  let k = call('closeDay', c).data;
+  assert.deepEqual([k.due, k.counted, k.diff, k.note], [680000, 670000, -10000, '=thiếu']);
+  call('closeDay', c);
+  assert.equal(g.sheets['Chốt ngày'].getLastRow(), 2);
+  const j = call('printClose', { day }).data;
+  assert.deepEqual([j.queued, j.job.type, j.job.spendByType, j.job.items[0].qty], [false, 'close', { 'Nguyên liệu': 150000 }, 4]);
+  call('pay', { id: 'don-00000003', ver: 0, items: [mon('M001')], method: 'Tiền mặt', total: 100000 });
+  assert.equal(call('report', {}).data.closeStale, true);
+  assert.equal(call('printClose', { day }).code, 'SAI');
+  k = call('closeDay', { id: 'chot-0000002', day, float: '', counted: '', total: 500000, spendTotal: 150000 }).data;
+  assert.deepEqual([k.due, k.counted, k.diff], [280000, null, null]);
+  const r = call('report', {}).data;
+  assert.deepEqual([r.closeStale, r.close.id], [false, 'chot-0000002']);
+  k = call('closeDay', { id: 'chot-0000003', day, float: 0, counted: 0, total: 500000, spendTotal: 150000 }).data;
+  assert.deepEqual([k.counted, k.diff, k.left, k.out], [0, -280000, 0, 0]);
+});
+test('tiền để lại lúc chốt thành tiền đầu ngày hôm sau, nhắc ngày quên chốt', () => {
+  const { g, call } = moi();
+  const chi = (id, day) => call('spend', { id, day, amount: 10000, type: 'Khác', method: 'Tiền mặt' });
+  chi('chi-00000001', '2026-01-01');
+  assert.equal(call('report', { day: '2026-01-01' }).data.prevClose, null);
+  const c = { id: 'chot-0000001', day: '2026-01-01', float: 510000, counted: 500000, total: 0, spendTotal: 10000 };
+  assert.equal(call('closeDay', { ...c, left: 600000 }).code, 'SAI');
+  let k = call('closeDay', { ...c, left: '300.000' }).data;
+  assert.deepEqual([k.due, k.diff, k.left, k.out], [500000, 0, 300000, 200000]);
+  assert.deepEqual(call('report', { day: '2026-01-02' }).data.prevClose, { day: '2026-01-01', left: 300000 });
+  k = call('closeDay', { ...c, id: 'chot-0000002', left: '' }).data; // chốt lại, để lại hết
+  assert.deepEqual([k.left, k.out], [500000, 0]);
+  chi('chi-00000002', '2026-01-03');
+  const r = call('report', { day: '2026-01-05' }).data;
+  assert.deepEqual([r.prevClose.left, r.unclosed], [500000, ['2026-01-03']]);
+  assert.equal(call('report', { day: '2025-12-31' }).data.prevClose, null);
+  assert.equal(g.sheets['Chốt ngày'].d[0].length, g.sheets['Chốt ngày'].d[1].length);
+});
 test('đọc giá viết nhiều kiểu', () => {
   const { app } = moi();
   assert.deepEqual([85000, '85.000', '85,000đ', '85k', 'abc'].map(app.soTien_), [85000, 85000, 85000, 85000, 0]);
