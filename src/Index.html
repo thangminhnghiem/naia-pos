@@ -267,11 +267,13 @@ function toast(m, bad) {
   clearTimeout(tmr); tmr = setTimeout(() => { t.hidden = true; }, bad ? 6000 : 3000);
 }
 async function reload() { S = await call('boot'); }
+let dongBoTu = 0; // mạng chậm thì chờ lần trước xong, quá 30 giây coi như lần đó đã mất
 /** Tự cập nhật danh sách đơn để đơn mở ở iPhone hiện trên POS và ngược lại. */
 async function dongBo() {
   const ranh = () => token && S && !busy && view === 'tables' && !document.hidden && !$('#dlg').innerHTML;
-  if (!ranh()) return;
+  if (Date.now() - dongBoTu < 30000 || !ranh()) return;
   const n = luot;
+  dongBoTu = Date.now();
   try {
     const moi = await call('boot');
     if (n !== luot || !ranh()) return; // người dùng đã làm việc khác trong lúc chờ
@@ -279,8 +281,9 @@ async function dongBo() {
     S = moi;
     if (doi) draw();
   } catch (e) { /* lần sau thử lại */ }
+  finally { dongBoTu = 0; }
 }
-setInterval(dongBo, 15000);
+setInterval(dongBo, 10000);
 document.addEventListener('visibilitychange', dongBo);
 
 /* ---------- Vẽ màn hình ---------- */

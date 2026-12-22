@@ -58,7 +58,7 @@ const P = [
  '<p>Mục <b>Execute as</b> chọn <b>Me</b>. Mục <b>Who has access</b> chọn <b>Anyone</b>, để điện thoại ở quán mở được mà không cần đăng nhập Google. Người lạ có link vẫn phải có mã PIN mới vào được.</p>',
  '<p>Bấm <b>Deploy</b>, rồi chép <b>Web app URL</b> (link kết thúc bằng <code>/exec</code>).</p>',
  '<p>Gửi link đó sang điện thoại, mở bằng <b>Safari</b> trên iPhone, nhập mã PIN. Bấm nút <b>Chia sẻ</b> (hình vuông có mũi tên lên) → <b>Thêm vào MH chính</b> để lần sau mở nhanh như một app.</p>',
- '<p>Có máy POS Android thì mở cùng link đó bằng Chrome trên POS và nhập cùng mã PIN. Muốn có biểu tượng thì bấm dấu ba chấm của Chrome → <b>Thêm vào màn hình chính</b>. Hai máy dùng chung dữ liệu: đơn mở ở máy này sẽ hiện ở máy kia sau khoảng 15 giây.</p>',
+ '<p>Có máy POS Android thì mở cùng link đó bằng Chrome trên POS và nhập cùng mã PIN. Muốn có biểu tượng thì bấm dấu ba chấm của Chrome → <b>Thêm vào màn hình chính</b>. Hai máy dùng chung dữ liệu: đơn mở ở máy này sẽ hiện ở máy kia sau khoảng 10 giây.</p>',
  '<p>Bán thử 1 đơn, rồi mở Google Sheet xem đơn đã vào tab <b>Đơn hàng</b> chưa. Sau đó hủy đơn thử trong mục Báo cáo.</p>']],
 ['Phần 4A. Máy in bill với máy tính Windows (không bắt buộc)', [
  '<p>Phần này chỉ dành cho quán có máy tính Windows ở quầy. Không có thì bỏ qua. Điện thoại không in thẳng ra máy in USB được, nên cần máy tính đó cắm máy in. Trên máy tính đó, cài driver của máy in và đặt nó làm <b>máy in mặc định</b> của Windows.</p>',
