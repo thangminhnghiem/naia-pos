@@ -1,0 +1,101 @@
+// Tạo trang hướng dẫn cài đặt, có nút chép code.
+const fs = require('fs'), path = require('path');
+const r = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+const js = s => JSON.stringify(s).replace(/</g, '\\u003c');
+// Link Google Sheet lấy từ biến SHEET_URL khi chạy, không ghi vào repo.
+const SHEET = process.env.SHEET_URL || 'https://docs.google.com/spreadsheets';
+const html = `<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Cài đặt Naia POS</title>
+<meta name="claude:search" content="Hướng dẫn cài app bán hàng tạm Naia POS lên Google Sheet và Google Apps Script cho người không biết code. Từng bước đánh số, có nút chép code, ô đánh dấu đã làm, phần cài máy in bill và phần xử lý lỗi thường gặp.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10201c);--ink:light-dark(#1f2b28,#e6efec);--teal:light-dark(#276b5d,#7cc7b5);--soft:light-dark(#e6efed,#1d3a33);--line:light-dark(#cfdcd8,#33524a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
+header{background:#276b5d;color:#fff;padding:36px 16px}
+header>*,main{max-width:760px;margin-inline:auto}
+h1{font-size:36px;line-height:1.1;margin-block:0 10px}header p{margin-block:0}
+main{padding:8px 16px 60px}h2{font-size:23px;margin:36px 0 8px}
+.st{display:grid;grid-template-columns:32px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.st input{width:26px;height:26px;accent-color:#276b5d;margin:2px 0 0}
+.st p{margin:0 0 8px}.st:has(input:checked) div{opacity:.55}
+button{font:inherit;font-weight:600;min-height:46px;padding:8px 18px;border:0;border-radius:999px;background:#276b5d;color:#fff;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #8cc9b9;outline-offset:2px}
+a{color:var(--teal)}code{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:15px;overflow-wrap:anywhere}
+.box{background:var(--soft);border-radius:12px;padding:14px 16px;margin:14px 0}.box p{margin:0}
+details{border-top:1px solid var(--line);padding:12px 0}summary{font-weight:600;cursor:pointer;min-height:30px}
+textarea{width:100%;height:140px;margin-top:8px;font:13px monospace}
+</style></head><body>
+<header><h1>Cài đặt Naia POS</h1><p>Làm trên máy tính (Mac hay Windows đều được), dùng Chrome. Cài xong thì bán hàng trên iPhone hoặc Android, không cần để máy tính ở quán. Không cần biết code: chỉ chép, dán và bấm theo từng bước. Tích vào ô khi xong một bước.</p></header>
+<main>
+<div class="box"><p><b>Trước khi bắt đầu:</b> bấm vào ảnh đại diện Google ở góc trên bên phải, kiểm tra đang dùng <b>hello@naiahoian.com</b>. Đây là chủ của file Naia F&amp;B, nên app cài bằng tài khoản này sẽ chạy lâu dài dù tài khoản cá nhân có thay đổi. Cách chắc nhất: mở cửa sổ ẩn danh của Chrome (Ctrl+Shift+N) rồi chỉ đăng nhập hello@naiahoian.com.</p></div>
+<div class="box"><p><b>Chưa có máy in vẫn dùng được:</b> chỉ cần làm Phần 1 đến Phần 3, gồm 17 bước. Bill và phiếu bếp hiện trên màn hình điện thoại để đưa khách hoặc bếp xem. Máy Mac: thay phím Ctrl bằng phím Command (⌘).</p></div>
+<div id="steps"></div>
+<h2>Khi gặp trục trặc</h2><div id="faq"></div>
+</main>
+<script>
+{
+const CODE = { gs: ${js(r('../src/Code.gs'))}, html: ${js(r('../src/Index.html'))} };
+const nut = (k, t) => '<button data-copy="' + k + '">' + t + '</button><div data-out="' + k + '"></div>';
+const P = [
+['Phần 1. Mở Google Sheet và dán code', [
+ '<p>Mở Google Sheet <a href="${SHEET}" target="_blank" rel="noopener">Naia F&amp;B</a>. Tab Sheet1 đang có sẵn cứ để nguyên, app chỉ thêm các tab mới.</p>',
+ '<p>Trên thanh menu của Sheet, bấm <b>Extensions</b> (Tiện ích mở rộng) → <b>Apps Script</b>. Một tab mới mở ra, đây là chỗ dán code.</p>',
+ '<p>Bên trái đang chọn file <code>Code.gs</code>, bên phải có vài dòng code mẫu. Bấm vào vùng code, nhấn <b>Ctrl+A</b> rồi <b>Delete</b> để xóa hết. Bấm nút dưới đây, quay lại và nhấn <b>Ctrl+V</b>.</p>' + nut('gs', 'Chép code 1 (Code.gs)'),
+ '<p>Cạnh chữ <b>Files</b> bên trái, bấm dấu <b>+</b> → chọn <b>HTML</b> → gõ đúng tên <code>Index</code> (chữ I hoa, không gõ thêm .html) → Enter.</p>',
+ '<p>Xóa hết code mẫu trong file Index vừa tạo (Ctrl+A, Delete), rồi chép và dán code 2 vào.</p>' + nut('html', 'Chép code 2 (Index.html)'),
+ '<p>Nhấn <b>Ctrl+S</b> để lưu. Nhớ lưu cả hai file.</p>']],
+['Phần 2. Chạy cài đặt lần đầu', [
+ '<p>Bấm lại vào file <code>Code.gs</code>. Ở thanh phía trên, ô chọn hàm phải hiện <code>caiDat</code>. Bấm <b>Run</b>.</p>',
+ '<p>Google hỏi quyền: bấm <b>Review permissions</b> → chọn tài khoản. Nếu hiện <b>Google hasn’t verified this app</b>, bấm <b>Advanced</b> → <b>Go to … (unsafe)</b> → <b>Allow</b>. Google cảnh báo như vậy vì app này do bạn tự tạo, chưa qua Google kiểm duyệt. App xin quyền sửa Google Sheet để ghi đơn, và code chỉ ghi vào file Naia F&amp;B này.</p>',
+ '<p>Quay lại Google Sheet. Bạn sẽ thấy các tab mới: Menu, Cài đặt, Đơn hàng, Chi tiết món, Doanh thu ngày, Khoản chi, Hàng đợi in. Mở tab <b>Cài đặt</b> và ghi lại <b>Mã PIN</b> 6 số.</p>',
+ '<p>Cũng ở tab <b>Cài đặt</b>, xem lại tên quán, địa chỉ và <b>Loại chi</b>. Tab <b>Menu</b> đã có sẵn 48 món và giá theo menu tháng 10/2026.</p>']],
+['Phần 3. Tạo link mở app', [
+ '<p>Ở trang Apps Script, góc trên bên phải bấm <b>Deploy</b> → <b>New deployment</b>.</p>',
+ '<p>Cạnh chữ <b>Select type</b> bấm hình bánh răng → chọn <b>Web app</b>.</p>',
+ '<p>Mục <b>Execute as</b> chọn <b>Me</b>. Mục <b>Who has access</b> chọn <b>Anyone</b>, để điện thoại ở quán mở được mà không cần đăng nhập Google. Người lạ có link vẫn phải có mã PIN mới vào được.</p>',
+ '<p>Bấm <b>Deploy</b>, rồi chép <b>Web app URL</b> (link kết thúc bằng <code>/exec</code>).</p>',
+ '<p>Gửi link đó sang điện thoại, mở bằng <b>Safari</b> trên iPhone, nhập mã PIN. Bấm nút <b>Chia sẻ</b> (hình vuông có mũi tên lên) → <b>Thêm vào MH chính</b> để lần sau mở nhanh như một app.</p>',
+ '<p>Có máy POS Android thì mở cùng link đó bằng Chrome trên POS và nhập cùng mã PIN. Muốn có biểu tượng thì bấm dấu ba chấm của Chrome → <b>Thêm vào màn hình chính</b>. Hai máy dùng chung dữ liệu: đơn mở ở máy này sẽ hiện ở máy kia sau khoảng 15 giây.</p>',
+ '<p>Bán thử 1 đơn, rồi mở Google Sheet xem đơn đã vào tab <b>Đơn hàng</b> chưa. Sau đó hủy đơn thử trong mục Thu chi.</p>']],
+['Phần 4A. Máy in bill với máy tính Windows (không bắt buộc)', [
+ '<p>Phần này chỉ dành cho quán có máy tính Windows ở quầy. Không có thì bỏ qua. Điện thoại không in thẳng ra máy in USB được, nên cần máy tính đó cắm máy in. Trên máy tính đó, cài driver của máy in và đặt nó làm <b>máy in mặc định</b> của Windows.</p>',
+ '<p>Trên máy tính đó, mở link app bằng Chrome, nhập PIN, vào mục <b>Thiết bị</b>, ở ô <b>Máy này có máy in bill không?</b> chọn <b>Có, đây là máy tính</b>, rồi bấm <b>In thử</b>.</p>',
+ '<p>Khi hộp in của Chrome hiện ra: chọn đúng máy in, <b>Margins</b> chọn None, bỏ tích <b>Headers and footers</b>, rồi bấm Print.</p>',
+ '<p>Để bill tự ra mà không hỏi: chuột phải ngoài Desktop → <b>New</b> → <b>Shortcut</b>, dán dòng dưới (thay LINK bằng link /exec của bạn), rồi luôn mở app bằng biểu tượng này.</p><p><code>"C:\\\\Program Files\\\\Google\\\\Chrome\\\\Application\\\\chrome.exe" --kiosk-printing --user-data-dir="C:\\\\NaiaPOS" --app=LINK</code></p><p>Cửa sổ này tách riêng với Chrome thường, nên phải nhập PIN và chọn lại ô máy in một lần.</p>',
+ '<p>Để cửa sổ app mở suốt giờ bán, không thu nhỏ, và tắt chế độ ngủ của máy tính. Trên điện thoại, bấm <b>In bill</b> hoặc <b>Báo bếp</b> thì giấy ra ở quầy sau khoảng 5 đến 10 giây.</p>']],
+['Phần 4B. Máy in bill với máy POS Android (không bắt buộc)', [
+ '<p>Dùng phần này thay cho 4A nếu quầy có máy POS chạy Android. Trên máy POS, mở <b>Play Store</b>, cài app <a href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" target="_blank" rel="noopener">RawBT print service</a>. App này chuyển bill từ trang web sang máy in. Bản miễn phí in thêm một dòng thông báo của RawBT trên bill.</p>',
+ '<p>Cắm máy in USB vào máy POS. Mở RawBT, chọn kiểu kết nối <b>USB</b> và đúng máy in, rồi in thử ngay trong RawBT. In thử ra giấy rồi mới làm tiếp. Máy in gắn sẵn trong POS thì tùy hãng, có máy RawBT không nhận.</p>',
+ '<p>Trên máy POS, mở link app bằng <b>Chrome</b>, nhập PIN, vào mục <b>Thiết bị</b>. Ở ô <b>Máy này có máy in bill không?</b> chọn <b>Có, đây là máy POS Android</b>. Bấm <b>In thử</b>, rồi chạm nút <b>In</b> màu cam hiện ra.</p>',
+ '<p>Để app mở trên màn hình POS và đặt máy không tự tắt màn hình. Khi iPhone bấm <b>In bill</b> hoặc <b>Báo bếp</b>, nút màu cam hiện trên POS sau khoảng 5 giây. Chạm vào đó thì giấy ra.</p>']]
+];
+const F = [
+['Muốn đổi giá, thêm món, báo hết món', 'Sửa thẳng ở tab Menu trong Google Sheet, rồi bấm Tải lại trong app. Món tạm hết thì bỏ tích ở cột Đang bán. Món mới thì gõ thêm một dòng ở cuối.'],
+['Mục nào trong Sheet không nên sửa tay?', 'Các tab Đơn hàng, Chi tiết món, Doanh thu ngày, Khoản chi và Hàng đợi in do app tự ghi. Chỉ xem, đừng sửa hay xóa dòng. Muốn phân tích thì chép sang tab khác.'],
+['Muốn đổi các loại chi', 'Sửa dòng Loại chi ở tab Cài đặt trong Google Sheet, cách nhau bằng dấu phẩy, rồi bấm Tải lại trong app.'],
+['Lộ mã PIN hoặc nhân viên nghỉ việc', 'Đổi Mã PIN ở tab Cài đặt. Mọi máy đang mở app sẽ phải nhập PIN mới.'],
+['Không thấy lựa chọn Anyone', 'Tài khoản Google của công ty có thể bị quản trị viên chặn. Bạn chụp màn hình gửi cho tôi trong đoạn chat của project.'],
+['Mở link thấy lỗi của Google', 'Nếu trình duyệt đang đăng nhập nhiều tài khoản Google, thử mở link trong cửa sổ ẩn danh. Nếu ở đó mở được thì chỉ giữ một tài khoản trên máy đó.'],
+['Bấm In mà không ra giấy', 'Nếu quán chưa có máy in thì bill chỉ hiện trên màn hình. Nếu có, kiểm tra máy tính ở quầy còn mở app không, ô Máy này có máy in bill không? còn chọn Có không. In lại ở mục Thu chi → bấm vào đơn → In lại bill. Lệnh in quá 10 phút sẽ tự bỏ.'],
+['Cập nhật code bản mới', 'Mở Google Sheet Naia F&B → Extensions → Apps Script. Dùng nút chép ở Bước 3 và Bước 5 để dán đè code mới vào hai file Code.gs và Index, rồi lưu. Chọn hàm caiDat và bấm Run một lần để thêm mục mới. Sau đó bấm Deploy → Manage deployments → hình bút chì → mục Version chọn New version → Deploy. Link cũ, mã PIN, menu và các đơn đã lưu đều giữ nguyên.']
+];
+let da = {}; try { da = JSON.parse(localStorage.naiaSetup || '{}'); } catch (e) {}
+let n = 0;
+document.getElementById('steps').innerHTML = P.map(p => '<h2>' + p[0] + '</h2>' + p[1].map(s => { n++; return '<div class="st"><input type="checkbox" id="b' + n + '" aria-label="Xong bước ' + n + '"' + (da['b' + n] ? ' checked' : '') + '><div><b>Bước ' + n + '</b>' + s + '</div></div>'; }).join('')).join('');
+document.getElementById('faq').innerHTML = F.map(f => '<details><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>').join('');
+document.addEventListener('change', e => { if (e.target.type === 'checkbox') { da[e.target.id] = e.target.checked; try { localStorage.naiaSetup = JSON.stringify(da); } catch (x) {} } });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const k = b.dataset.copy, out = document.querySelector('[data-out="' + k + '"]'), cu = b.textContent;
+  try { await navigator.clipboard.writeText(CODE[k]); b.textContent = 'Đã chép, quay lại dán bằng Ctrl+V'; setTimeout(() => { b.textContent = cu; }, 4000); }
+  catch (x) {
+    out.innerHTML = '<p>Trình duyệt chặn chép tự động. Bấm vào ô dưới, nhấn Ctrl+A rồi Ctrl+C.</p><textarea readonly aria-label="Code"></textarea>';
+    out.lastChild.value = CODE[k]; out.lastChild.focus(); out.lastChild.select();
+  }
+});
+}
+</script></body></html>`;
+fs.mkdirSync(path.join(__dirname, '../setup'), { recursive: true });
+fs.writeFileSync(path.join(__dirname, '../setup/index.html'), html);

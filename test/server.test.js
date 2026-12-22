@@ -1,0 +1,135 @@
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const { taoGoogleGia } = require('./mock');
+const src = fs.readFileSync(path.join(__dirname, '../src/Code.gs'), 'utf8');
+
+function moi() {
+  const g = taoGoogleGia();
+  const names = ['SpreadsheetApp', 'LockService', 'CacheService', 'PropertiesService', 'Utilities', 'HtmlService'];
+  const app = new Function(...names, 'console', src + '\nreturn { api, caiDat, soTien_ };')(...names.map(n => g[n]), { log() {}, error() {} });
+  app.caiDat();
+  const pin = g.sheets['Cài đặt'].d[1][1];
+  const tk = app.api(null, 'login', { pin }).data.token;
+  return { g, app, pin, tk, call: (a, p) => app.api(tk, a, p) };
+}
+const mon = (id, qty = 1, x = {}) => ({ key: 'k' + id, id, qty, note: '', ...x });
+const ID = 'don-00000001';
+
+test('cài đặt tạo đủ menu, chạy lại không mất dữ liệu', () => {
+  const { g, app, call } = moi();
+  assert.equal(call('boot').data.menu.length, 48);
+  g.sheets['Menu'].d[1][3] = 111000;
+  app.caiDat();
+  assert.equal(call('boot').data.menu[0].price, 111000);
+});
+test('PIN: sai bị từ chối, 10 lần thì khóa, đổi PIN thì token cũ hết hiệu lực', () => {
+  const { g, app, pin, tk } = moi();
+  assert.equal(app.api('x', 'boot').code, 'PIN');
+  for (let i = 0; i < 10; i++) assert.equal(app.api(null, 'login', { pin: '1' }).code, 'PIN');
+  assert.equal(app.api(null, 'login', { pin }).code, 'KHOA');
+  assert.equal(app.api(tk, 'boot').ok, true);
+  g.sheets['Cài đặt'].d[1][1] = '222222';
+  assert.equal(app.api(tk, 'boot').code, 'PIN');
+});
+test('khách trả sau: mở, thêm món, báo bếp chỉ in món mới, thanh toán', () => {
+  const { g, call } = moi();
+  let o = call('save', { id: ID, ver: 0, label: 'áo xanh', items: [mon('M001', 2)] }).data;
+  assert.equal(o.total, 200000);
+  let k = call('kitchen', { id: ID, ver: 1, label: 'áo xanh', items: [mon('M001', 2)] }).data;
+  assert.deepEqual(k.job.items.map(i => i.qty), [2]);
+  k = call('kitchen', { id: ID, ver: 2, label: 'áo xanh', items: [mon('M001', 3, { sent: 2 }), mon('M018')] }).data;
+  assert.deepEqual(k.job.items.map(i => [i.name, i.qty]), [['Pancakes', 1], ['Vietnamese Milk Coffee', 1]]);
+  assert.equal(call('kitchen', { id: ID, ver: 3, label: 'áo xanh', items: [mon('M001', 3, { sent: 3 }), mon('M018', 1, { sent: 1 })] }).code, 'TRONG');
+  const pay = { id: ID, ver: 3, label: 'áo xanh', items: [mon('M001', 3), mon('M018')], method: 'Tiền mặt', received: 400000, total: 375000 };
+  assert.equal(call('pay', { ...pay, received: 300000 }).code, 'SAI');
+  assert.equal(call('pay', pay).data.order.status, 'Đã thanh toán');
+  assert.equal(call('pay', pay).data.already, true);
+  assert.equal(g.sheets['Chi tiết món'].getLastRow(), 3);
+  assert.equal(g.sheets['Doanh thu ngày'].d[1][2], 375000);
+  assert.equal(call('boot').data.open.length, 0);
+});
+test('hai máy sửa cùng đơn thì báo, không ghi đè; ghi chú khách được trùng hoặc trống', () => {
+  const { call } = moi();
+  call('save', { id: ID, ver: 0, label: 'áo xanh', items: [mon('M001')] });
+  assert.equal(call('save', { id: ID, ver: 0, label: 'áo xanh', items: [mon('M002')] }).code, 'CU');
+  assert.equal(call('save', { id: 'don-00000004', ver: 0, label: 'áo xanh', items: [mon('M002')] }).ok, true);
+  assert.equal(call('save', { id: 'don-00000002', ver: 0, label: '', items: [mon('M002')] }).data.no.slice(-3), '003');
+  assert.equal(call('save', { id: 'don-00000003', ver: 0, label: '', items: [mon('M002')] }).ok, true);
+});
+test('giá lấy từ Sheet, giữ giá lúc gọi, báo khi tổng lệch', () => {
+  const { g, call } = moi();
+  assert.equal(call('save', { id: ID, ver: 0, items: [mon('M001', 1, { price: 1 })] }).data.total, 100000);
+  g.sheets['Menu'].d[1][3] = '120.000';
+  assert.equal(call('save', { id: ID, ver: 1, items: [mon('M001')] }).data.total, 100000);
+  assert.equal(call('pay', { id: 'don-00000002', ver: 0, items: [mon('M001')], method: 'Thẻ', total: 100000 }).code, 'GIA');
+});
+test('hủy đơn đã thu tiền trừ khỏi doanh thu', () => {
+  const { g, call } = moi();
+  call('pay', { id: ID, ver: 0, items: [mon('M001')], method: 'Thẻ', total: 100000 });
+  assert.equal(call('void', { id: ID, ver: 1, reason: ' ' }).code, 'SAI');
+  assert.equal(call('void', { id: ID, ver: 1, reason: 'Nhầm món' }).data.status, 'Đã hủy');
+  const r = call('report', {}).data;
+  assert.deepEqual([r.total, r.count, r.orders.length], [0, 0, 1]);
+  assert.equal(g.sheets['Chi tiết món'].d[1][11], 'Đã hủy');
+  assert.equal(g.sheets['Doanh thu ngày'].d[1][6], 1);
+});
+test('món ngoài menu, ghi chú giống công thức, số lượng sai', () => {
+  const { g, call } = moi();
+  const o = call('pay', { id: ID, ver: 0, items: [mon('KHAC', 2, { name: '=1+1', price: 50000, note: '+đá' })], method: 'Chuyển khoản', total: 100000 }).data.order;
+  assert.equal(o.total, 100000);
+  assert.equal(g.sheets['Chi tiết món'].d[1][6], '=1+1');
+  assert.equal(call('save', { id: 'don-00000002', ver: 0, items: [mon('M001', -1)] }).code, 'SAI');
+});
+test('hàng đợi in: chỉ gửi khi máy in đang mở, mỗi lệnh in một lần, bỏ lệnh cũ', () => {
+  const { g, call } = moi();
+  call('pay', { id: ID, ver: 0, items: [mon('M001')], method: 'Thẻ', total: 100000 });
+  assert.equal(call('printBill', { id: ID }).data.queued, false);
+  call('poll');
+  assert.equal(call('printBill', { id: ID }).data.queued, true);
+  assert.equal(call('poll').data.jobs.length, 1);
+  assert.equal(call('poll').data.jobs.length, 0);
+  call('printBill', { id: ID });
+  g.sheets['Hàng đợi in'].d[1][1] -= 700000;
+  assert.equal(call('poll').data.jobs.length, 0);
+});
+test('khoản chi: ghi, chống trùng, hủy, tính số còn lại', () => {
+  const { g, call } = moi();
+  call('pay', { id: ID, ver: 0, items: [mon('M001', 3)], method: 'Tiền mặt', total: 300000 });
+  const c = { id: 'chi-00000001', amount: 120000, type: 'Nguyên liệu', method: 'Tiền mặt', note: '=rau' };
+  assert.equal(call('spend', { ...c, amount: 0 }).code, 'SAI');
+  assert.equal(call('spend', { ...c, type: '' }).code, 'SAI');
+  assert.equal(call('spend', { ...c, method: 'Vàng' }).code, 'SAI');
+  assert.equal(call('spend', { ...c, day: '2999-01-01' }).code, 'SAI');
+  assert.equal(call('spend', c).ok, true);
+  call('spend', c);
+  assert.equal(g.sheets['Khoản chi'].getLastRow(), 2);
+  assert.equal(g.sheets['Khoản chi'].d[1][5], '=rau');
+  call('spend', { ...c, id: 'chi-00000002', amount: 50000, method: 'Chuyển khoản', day: '2026-01-05' });
+  let r = call('report', {}).data;
+  assert.deepEqual([r.total, r.spendTotal, r.net, r.spendByMethod['Tiền mặt']], [300000, 120000, 180000, 120000]);
+  assert.deepEqual(g.sheets['Doanh thu ngày'].d[1].slice(7), [120000, 180000]);
+  assert.deepEqual(g.sheets['Doanh thu ngày'].d[2].slice(7), [50000, -50000]);
+  assert.equal(call('voidSpend', { id: c.id, reason: '' }).code, 'SAI');
+  assert.equal(call('voidSpend', { id: c.id, reason: 'Nhầm' }).ok, true);
+  assert.equal(call('report', {}).data.net, 300000);
+});
+test('nâng từ bản chưa có khoản chi: giữ PIN, menu, đơn; chạy được cả khi quên chạy caiDat', () => {
+  const { g, app, call, pin } = moi();
+  call('pay', { id: ID, ver: 0, items: [mon('M001')], method: 'Thẻ', total: 100000 });
+  const cd = g.sheets['Cài đặt'];
+  cd.d = cd.d.filter(r => r[0] !== 'Loại chi');
+  delete g.sheets['Khoản chi'];
+  g.sheets['Doanh thu ngày'].d = g.sheets['Doanh thu ngày'].d.map(r => r.slice(0, 7));
+  assert.equal(call('boot').data.spendTypes.length, 8);
+  assert.equal(call('report', {}).data.net, 100000);
+  assert.equal(call('spend', { id: 'chi-00000001', amount: 1000, type: 'Khác', method: 'Tiền mặt' }).ok, true);
+  assert.equal(g.sheets['Doanh thu ngày'].d[0][7], 'Tổng chi');
+  app.caiDat(); app.caiDat();
+  assert.equal(cd.d.filter(r => r[0] === 'Loại chi').length, 1);
+  assert.equal(cd.d[1][1], pin);
+  assert.equal(call('report', {}).data.count, 1);
+  assert.equal(g.sheets['Khoản chi'].getLastRow(), 2);
+});
+test('đọc giá viết nhiều kiểu', () => {
+  const { app } = moi();
+  assert.deepEqual([85000, '85.000', '85,000đ', '85k', 'abc'].map(app.soTien_), [85000, 85000, 85000, 85000, 0]);
+});
