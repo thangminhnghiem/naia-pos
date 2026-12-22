@@ -15,7 +15,7 @@ function mauDuLieu(g) {
       const items = Array.from({ length: 1 + r(3) }, (_, k) => { const m = mon[r(3) ? r(14) : r(mon.length)]; return { key: 'k' + k, id: m[0], group: m[1], name: m[2], price: m[3], qty: 1 + (r(4) ? 0 : 1), note: '', sent: 0 }; });
       const total = items.reduce((s, x) => s + x.price * x.qty, 0), pt = Object.keys(t)[[0, 0, 0, 1, 1, 2][r(6)]], gio = day + ' ' + p2(8 + i) + ':' + p2(r(60)) + ':00';
       t[pt] += total; n++;
-      g.sheets['Đơn hàng'].appendRow([day.slice(2).replace(/-/g, '') + '-' + String(i + 1).padStart(3, '0'), day, gio, gio, '', 'Đã thanh toán', total, pt, '', '', 'mau-' + n, 1, JSON.stringify(items)]);
+      g.sheets['Đơn hàng'].appendRow(['CAFE-' + day.slice(2).replace(/-/g, '') + '-' + String(i + 1).padStart(3, '0'), day, gio, gio, '', 'Đã thanh toán', total, pt, '', '', 'mau-' + n, 1, JSON.stringify(items)]);
     }
     const loai = ['Rau củ và trái cây', 'Đồ uống', 'Nguyên liệu'][r(3)], chi = 20000 + r(18) * 10000;
     g.sheets['Khoản chi'].appendRow([day, '08:10', loai, chi, 'Tiền mặt', '', 'Đã chi', '', 'mauchi-' + n]);

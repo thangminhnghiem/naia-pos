@@ -154,7 +154,7 @@ function api(token, action, p) {
     p = p || {};
     if (action === 'login') return { ok: true, data: { token: dangNhap_(p.pin) } };
     if (!token || token !== maToken_()) throw loi_('PIN', 'Cần nhập mã PIN.');
-    const doc = { boot: khoiDong_, order: xemDon_, report: baoCao_, period: baoCaoKy_ };
+    const doc = { boot: khoiDong_, order: xemDon_, report: baoCao_, period: baoCaoKy_, nextNo: soKeTiep_ };
     const ghi = { save: luuDon_, kitchen: baoBep_, pay: thanhToan_, void: huyDon_, printBill: inBill_, poll: layLenhIn_,
       spend: ghiChi_, voidSpend: huyChi_, closeDay: chotNgay_, printClose: inChot_ };
     if (doc[action]) return { ok: true, data: doc[action](p) };
@@ -571,7 +571,7 @@ function apDung_(p) {
   });
   if (!items.length) throw loi_('TRONG', 'Đơn chưa có món nào.');
 
-  const o = cu || { id: p.id, no: soDonMoi_(all), openedAt: bayGio_(), status: MO, ver: 0, row: 0, method: '', received: 0, paidAt: '', reason: '' };
+  const o = cu || { id: p.id, no: soDonMoi_(all, p.wantNo), openedAt: bayGio_(), status: MO, ver: 0, row: 0, method: '', received: 0, paidAt: '', reason: '' };
   o.day = o.openedAt.slice(0, 10);
   o.label = label;
   o.items = items;
@@ -580,8 +580,14 @@ function apDung_(p) {
   return o;
 }
 
-function soDonMoi_(all) {
-  const dau = Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-';
+/** Số kế tiếp, chưa giữ chỗ: để QR và bill có mã đơn ngay từ lúc thu tiền. */
+function soKeTiep_() { return { no: soDonMoi_(docDon_()) }; }
+
+/** Mã đơn: CAFE-năm tháng ngày-số thứ tự trong ngày. Dùng lại số đã hiện cho khách (muon) nếu chưa đơn nào lấy. */
+function soDonMoi_(all, muon) {
+  const dau = 'CAFE-' + Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-';
+  if (typeof muon === 'string' && muon.indexOf(dau) === 0 && /^\d{3,4}$/.test(muon.slice(dau.length)) &&
+    !all.some(function (o) { return o.no === muon; })) return muon;
   const max = all.reduce(function (m, o) {
     return o.no.indexOf(dau) === 0 ? Math.max(m, Number(o.no.slice(dau.length)) || 0) : m;
   }, 0);

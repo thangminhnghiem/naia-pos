@@ -257,6 +257,17 @@ test('mã QR: mọi độ dài đều có đúng cỡ, chuỗi VietQR đúng c�
   assert.equal(muc['62'].slice(4), 'NAIA CAFE SO 261222001');
   assert.match(muc['63'], /^[0-9A-F]{4}$/);
 });
+test('mã đơn: số đã hiện cho khách được dùng lại, bị lấy mất hoặc sai thì cấp số mới', () => {
+  const { call } = moi();
+  const no = call('nextNo', {}).data.no;
+  assert.match(no, /^CAFE-\d{6}-001$/);
+  const pay = (id, wantNo) => call('pay', { id, wantNo, ver: 0, items: [mon('M001')], method: 'Chuyển khoản', total: 100000 }).data.order.no.slice(-3);
+  assert.equal(pay('don-00000001', no), '001');
+  assert.equal(pay('don-00000002', no), '002'); // máy kia vừa lấy số 001
+  assert.equal(pay('don-00000003', '=1+1'), '003');
+  assert.equal(pay('don-00000004', 'CAFE-200101-001'), '004');
+  assert.equal(call('nextNo', {}).data.no.slice(-3), '005');
+});
 test('đọc giá viết nhiều kiểu', () => {
   const { app } = moi();
   assert.deepEqual([85000, '85.000', '85,000đ', '85k', 'abc'].map(app.soTien_), [85000, 85000, 85000, 85000, 0]);

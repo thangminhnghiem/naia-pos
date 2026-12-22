@@ -124,6 +124,7 @@ label,.lb{display:block;margin:20px 0 8px;font-weight:600}
 .chot{display:inline-flex;align-items:center;gap:8px}.chot svg{color:var(--nuoc);stroke-width:2.4}.lech{color:var(--dat)}.lechd:empty{display:none}.lechd{margin:8px 0 0;font:700 20px/1.2 var(--so)}
 .doi{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}.doi+.note:empty{display:none}
 .tinh{background:var(--xam);border-radius:16px;padding:6px 16px;margin-top:14px}.tinh .row{padding:8px 0}.tinh .row:last-child{border-top:.5px solid var(--vien);font-size:19px}
+.tt .row{padding:6px 0;font-size:15px}.tt .row:last-child{border-top:0;font-size:15px}.tt b{text-align:right;overflow-wrap:anywhere}
 .warn,.ok{border-radius:14px;padding:12px 16px;margin:10px 0 14px}.warn{background:var(--gapn);color:var(--dat)}.ok{background:var(--xam)}
 #toast{position:fixed;left:16px;right:16px;top:calc(14px + var(--ban,0px) + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:min(480px,calc(100% - 32px));background:#1c1c1e;color:#fff;border-radius:22px;padding:13px 20px;font-weight:600;z-index:40;text-align:center;pointer-events:none;box-shadow:0 10px 30px #0004;animation:roi .3s cubic-bezier(.2,.9,.25,1)}
 @keyframes roi{from{transform:translateY(-16px);opacity:0}}
@@ -160,7 +161,7 @@ nav .mark{display:grid;width:52px;height:52px;border-radius:14px;margin:0 0 14px
 .bill h3{font-size:18px;margin:0;text-align:center}.bill p{margin:2px 0;text-align:center}
 .bill hr{border:0;border-top:1px dashed #000;margin:6px 0}
 .bill .r{display:flex;justify-content:space-between;gap:8px}.bill .r span:last-child{white-space:nowrap}
-.bill .big{font-size:16px;font-weight:700}
+.bill .big{min-height:0;font-size:16px;font-weight:700}
 .bill.k{font-size:17px}.bill.k .r{font-weight:700}
 .paper{background:var(--xam);padding:14px 0;border-radius:12px;overflow:auto}.paper .bill{padding:8px}
 #cho a{position:fixed;left:12px;right:12px;top:calc(70px + var(--ban,0px));margin:auto;max-width:480px;background:#a84d28;color:#fff;border-radius:999px;padding:18px;text-align:center;font-weight:700;font-size:18px;text-decoration:none;z-index:25;box-shadow:0 8px 24px #0004}
@@ -323,6 +324,8 @@ function daNgoi(o) {
 }
 /** Tên gọi của đơn: số thứ tự trong ngày, kèm ghi chú nhận khách nếu có. */
 const soDon = o => o.no ? 'Đơn ' + o.no.slice(-3) : 'Đơn mới';
+const demMon = o => o.items.reduce((s, i) => s + i.qty, 0);
+const luc = t => t.slice(11, 16) + ' ' + ngayVN(t.slice(0, 10));
 const tenDon = o => soDon(o) + (o.label ? ' · ' + o.label : '');
 function tablesV() {
   const card = o => {
@@ -369,6 +372,7 @@ function cartHtml() {
       <div class="row"><button class="nt ${i.note ? 'has' : ''}" data-a="note" data-n="${n}">${ic('note')}${i.note ? esc(i.note) : 'Thêm ghi chú'}</button>
       <div class="qty"><button data-a="dec" data-n="${n}" aria-label="Bớt 1 ${esc(i.name)}">${ic('minus')}</button><b>${i.qty}</b><button data-a="inc" data-n="${n}" aria-label="Thêm 1 ${esc(i.name)}">${ic('plus')}</button></div></div>
       ${i.sent ? `<span class="tag">${ic('check')}Đã báo bếp ${i.sent}/${i.qty}</span>` : ''}</div>`).join('') || empty('cup', 'Đơn chưa có món', 'Chạm vào món trong menu để thêm.')}
+    ${D.no ? `<p class="note">Mã đơn <b class="num">${esc(D.no)}</b>, mở lúc ${luc(D.openedAt)}</p>` : ''}
     ${D.items.length ? `<div class="row sum"><span class="h">Tổng · ${count()} món</span><span class="tot num">${vnd(total())}</span></div>` : ''}`;
 }
 function cartBar() {
@@ -405,7 +409,7 @@ function reportV() {
     ${chotHtml()}
     <div class="two-col" style="margin-top:24px"><div><h2>Đã thu</h2><div class="list">${PT.map(m => `<div><span class="row">${ic(PTI[m])}${m}</span><b class="num">${vnd(rep.byMethod[m])}</b></div>`).join('')}</div>
     <p class="note">Tiền mặt thu trừ tiền mặt chi: <b class="num">${vnd(rep.byMethod[PT[0]] - rep.spendByMethod[PT[0]])}</b>. Chưa tính tiền lẻ có sẵn trong két.</p>
-    <h2>Các đơn</h2>${rep.orders.length ? `<div class="list">${rep.orders.map((o, n) => { const h = o.status === 'Đã hủy'; return `<button data-a="see" data-n="${n}"><span><span class="${h ? 'void' : ''}">${esc(tenDon(o))}</span><br><small>${h ? 'Đã hủy: ' + esc(o.reason) : esc(o.paidAt.slice(11, 16)) + ' · ' + esc(o.method)}</small></span><b class="num ${h ? 'void' : ''}">${vnd(o.total)}</b></button>`; }).join('')}</div>` : `<div class="card">${empty('cup', 'Chưa có đơn nào', 'Đơn đã thu tiền trong ngày sẽ hiện ở đây.')}</div>`}</div>
+    <h2>Các đơn</h2>${rep.orders.length ? `<div class="list">${rep.orders.map((o, n) => { const h = o.status === 'Đã hủy'; return `<button data-a="see" data-n="${n}"><span><span class="${h ? 'void' : ''}">${esc(tenDon(o))}</span><br><small>${h ? 'Đã hủy: ' + esc(o.reason) : esc(o.paidAt.slice(11, 16)) + ' · ' + esc(o.method) + ' · ' + demMon(o) + ' món'}<br>${esc(o.no)}</small></span><b class="num ${h ? 'void' : ''}">${vnd(o.total)}</b></button>`; }).join('')}</div>` : `<div class="card">${empty('cup', 'Chưa có đơn nào', 'Đơn đã thu tiền trong ngày sẽ hiện ở đây.')}</div>`}</div>
     <div><h2>Khoản chi</h2>${spendList()}
     ${rep.items.length ? `<h2>Món đã bán</h2><div class="list">${rep.items.map(i => `<div><span>${esc(i.name)}<br><small>${i.qty} phần</small></span><b class="num">${vnd(i.total)}</b></div>`).join('')}</div>` : ''}</div></div></div>` + nav();
 }
@@ -611,20 +615,22 @@ function chuoiVietQR(b, tien, noiDung) {
   for (const x of s) { c ^= x.charCodeAt(0) << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xFFFF; }
   return s + c.toString(16).toUpperCase().padStart(4, '0');
 }
-function qrHtml(tien) {
+function qrHtml(tien, no) {
   const b = S.bank;
   if (!b || b.error) return `<p class="warn">${b ? esc(b.error) + ' Hãy sửa' : 'Chưa có QR để khách quét. Hãy điền'} Ngân hàng, Số tài khoản và Chủ tài khoản ở tab Cài đặt trong Google Sheet, rồi bấm Tải lại. Bạn vẫn thu tiền chuyển khoản được như bình thường.</p>`;
-  const M = taoQR(b.sample ? `QR MAU NAIA POS, KHONG CHUYEN TIEN DUOC. SO TIEN ${tien} VND` : chuoiVietQR(b, tien, 'NAIA CAFE ' + (D.no || ''))), n = M.length + 8;
+  const M = taoQR(b.sample ? `QR MAU NAIA POS, KHONG CHUYEN TIEN DUOC. SO TIEN ${tien} VND` : chuoiVietQR(b, tien, 'NAIA ' + (no || 'CAFE').replace(/-/g, ' '))), n = M.length + 8;
   const d = M.map((r, y) => r.map((x, i) => x ? `M${i + 4} ${y + 4}h1v1h-1z` : '').join('')).join('');
   return `<div class="qr"><svg viewBox="0 0 ${n} ${n}" role="img" aria-label="Mã QR chuyển khoản ${vnd(tien)}" shape-rendering="crispEdges"><path d="${d}"/></svg>${b.sample ? '<b class="mau">QR mẫu, chưa nhận tiền được</b>' : ''}
-    <p class="so">${vnd(tien)}</p><p>${b.sample ? 'Tên chủ tài khoản<br>Ngân hàng · Số tài khoản' : (b.holder ? '<b>' + esc(b.holder) + '</b><br>' : '') + esc(b.name) + ' · ' + esc(b.account)}</p></div>
+    <p class="so">${vnd(tien)}</p><p>${b.sample ? 'Tên chủ tài khoản<br>Ngân hàng · Số tài khoản' : (b.holder ? '<b>' + esc(b.holder) + '</b><br>' : '') + esc(b.name) + ' · ' + esc(b.account)}</p>${no ? `<p>Mã đơn ${esc(no)}</p>` : ''}</div>
     <p class="note">Đưa màn hình cho khách quét. Xem ngân hàng báo đã nhận đủ tiền rồi mới bấm Đã nhận.</p>`;
 }
 
 function payDlg() {
   let m = '', t = total();
   const goi = [...new Set([t, ...[50000, 100000, 200000, 500000].map(x => Math.ceil(t / x) * x)])].slice(0, 5);
-  dlg(`<h2>Thu tiền</h2><p class="note">${esc(tenDon(D))} · ${count()} món</p><div class="tot num" style="font-size:34px">${vnd(t)}</div>
+  const cu = D.no;
+  let no = cu, cho = cu ? null : call('nextNo', {}).then(r => { no = r.no; if ($('#maDon')) $('#maDon').textContent = no; }, () => {}); // lỗi mạng thì vẫn thu tiền được, chỉ thiếu mã trên QR
+  dlg(`<h2>Thu tiền</h2><p class="note"><span id="maDon">${esc(cu || 'Đơn mới')}</span>${D.label ? ' · ' + esc(D.label) : ''} · ${count()} món</p><div class="tot num" style="font-size:34px">${vnd(t)}</div>
     <div class="pay">${PT.map(x => `<button data-m="${x}" aria-pressed="false">${ic(PTI[x])}${x}</button>`).join('')}</div>
     <div id="cash" hidden><label for="rec">Khách đưa</label><div class="chips" style="margin-bottom:10px">${goi.map((x, n) => `<button data-r="${x}">${n ? vnd(x) : 'Đưa đủ'}</button>`).join('')}</div>
     <input id="rec" inputmode="numeric" autocomplete="off" placeholder="Hoặc nhập số tiền"><div id="chg" class="tot" role="status" style="margin-top:14px"></div></div>
@@ -640,7 +646,10 @@ function payDlg() {
   $('#rec').oninput = () => { const r = rec(); $('#rec').value = r ? r.toLocaleString('vi-VN') : ''; tinh(); };
   $('#dlg').querySelectorAll('[data-m]').forEach(b => { b.onclick = () => {
     m = b.dataset.m; $('#cash').hidden = m !== PT[0]; $('#qr').hidden = m !== PT[1];
-    if (m === PT[1] && !$('#qr').innerHTML) $('#qr').innerHTML = qrHtml(t);
+    if (m === PT[1] && !$('#qr').innerHTML) {
+      const q = $('#qr'), ve = () => { q.innerHTML = qrHtml(t, no); if (!q.hidden) q.scrollIntoView({ block: 'nearest' }); };
+      if (no || !cho) ve(); else { q.innerHTML = '<p class="note" role="status">Đang tạo QR…</p>'; cho.then(ve); }
+    }
     $('#dlg').querySelectorAll('[data-m]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); tinh();
     if (m === PT[1]) $('#qr').scrollIntoView({ block: 'nearest' }); // màn hình POS thấp, QR phải nằm trọn trong tầm nhìn
   }; });
@@ -648,7 +657,7 @@ function payDlg() {
   $('#doPay').onclick = () => {
     const received = m === PT[0] ? rec() : 0;
     run(async () => {
-      const r = await call('pay', { ...D, method: m, received, total: t });
+      const r = await call('pay', { ...D, wantNo: no, method: m, received, total: t });
       S.open = S.open.filter(o => o.id !== r.order.id);
       D = null; dirty = false; view = 'tables'; draw(); doneDlg(r.order, r.already);
       reload().then(() => { if (view === 'tables') draw(); }, () => {});
@@ -657,7 +666,7 @@ function payDlg() {
 }
 function doneDlg(o, already) {
   const thoi = o.received > o.total;
-  dlg(`<div class="done"><div class="o1">${ic('check')}</div><h2>${already ? 'Đơn này đã được thu tiền trước đó' : 'Đã thu ' + vnd(o.total)}</h2><p class="note">${esc(tenDon(o))} · ${esc(o.method)}</p>
+  dlg(`<div class="done"><div class="o1">${ic('check')}</div><h2>${already ? 'Đơn này đã được thu tiền trước đó' : 'Đã thu ' + vnd(o.total)}</h2><p class="note">${esc(o.no)}${o.label ? ' · ' + esc(o.label) : ''}<br>${esc(o.method)} · ${demMon(o)} món · ${luc(o.paidAt)}</p>
     ${thoi ? `<div class="chg">Thối lại khách<div class="tot num" style="font-size:34px">${vnd(o.received - o.total)}</div></div>` : ''}</div>
     <div class="btns"><button id="bill">${ic('print')}In bill</button><button data-a="close">Xong</button><button class="pri" data-a="new" style="flex-basis:100%">Bán đơn mới</button></div>`);
   $('#bill').onclick = () => run(() => printBill(o));
@@ -665,7 +674,9 @@ function doneDlg(o, already) {
 function seeDlg(o) {
   const huy = o.status === 'Đã hủy';
   dlg(`<h2>${esc(tenDon(o))}</h2>${o.items.map(i => `<div class="row"><span>${i.qty} × ${esc(i.name)}${i.note ? `<br><small class="note">${esc(i.note)}</small>` : ''}</span><span class="num">${vnd(i.qty * i.price)}</span></div>`).join('')}
-    <div class="row tot" style="margin-top:10px"><span>Tổng</span><span>${vnd(o.total)}</span></div><p>${huy ? 'Đã hủy: ' + esc(o.reason) : esc(o.method) + ' lúc ' + esc(o.paidAt.slice(11, 16))}</p>
+    <div class="row tot" style="margin-top:10px"><span>Tổng</span><span>${vnd(o.total)}</span></div>
+    <div class="tinh tt">${[['Mã đơn', o.no], o.label && ['Khách', o.label], ['Số món', demMon(o)], ['Mở đơn', luc(o.openedAt)], o.paidAt && ['Thu tiền', luc(o.paidAt)], o.method && ['Cách trả', o.method],
+    o.received > o.total && ['Khách đưa', vnd(o.received)], o.received > o.total && ['Thối lại', vnd(o.received - o.total)], huy && ['Lý do hủy', o.reason]].filter(Boolean).map(([a, b]) => `<div class="row"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>
     <div class="btns"><button data-a="close">Đóng</button>${huy ? '' : '<button class="dan" id="vo">Hủy đơn</button><button class="pri" id="pb">In lại bill</button>'}</div>`);
   if (huy) return;
   $('#pb').onclick = () => run(() => printBill(o));
@@ -783,6 +794,7 @@ function dongChot(j) {
   d('Người chốt: ........................'); if (c.out) { d(' '); d('Người nhận tiền: ...................'); }
   return L;
 }
+const dauBill = o => [['Mã đơn / Order', o.no], [o.paidAt ? 'Giờ thu / Paid' : 'Giờ mở / Opened', luc(o.paidAt || o.openedAt)], ['Số món / Items', demMon(o)]];
 function paper(job) {
   const w = `style="--pw:${S.shop.paper === 58 ? 48 : 72}mm"`;
   if (job.type === 'kitchen') return `<div class="bill k" ${w}><h3>BẾP · ${esc(soDon(job))}</h3><p>${job.label ? esc(job.label) + ' · ' : ''}${esc(job.time.slice(11, 16))}</p><hr>
@@ -790,7 +802,7 @@ function paper(job) {
   if (job.type === 'close') return `<div class="bill" ${w}>${dongChot(job).map(t => t.hr ? '<hr>' : `<div class="r" style="${t.c ? 'justify-content:center;text-align:center;' : ''}${t.b ? 'font-weight:700;' : ''}${t.size ? 'font-size:' + t.size / 2 + 'px;' : ''}${/^ /.test(t.l) ? 'padding-left:10px' : ''}"><span>${esc(t.l.trim())}</span>${t.r ? `<span>${esc(t.r)}</span>` : ''}</div>`).join('')}</div>`;
   const o = job.order, s = S.shop, tt = o.status === 'Đã thanh toán';
   return `<div class="bill" ${w}><h3>${esc(s.name)}</h3>${s.address ? `<p>${esc(s.address)}</p>` : ''}${s.phone ? `<p>${esc(s.phone)}</p>` : ''}<hr>
-    <div class="r"><span>${esc(o.no)}</span><span>${esc((o.paidAt || o.openedAt).slice(0, 16))}</span></div><hr>
+    ${dauBill(o).map(([a, b]) => `<div class="r"><span>${a}</span><span>${esc(b)}</span></div>`).join('')}<hr>
     ${o.items.map(i => `<div>${esc(i.name)}</div>${i.note ? `<div>&nbsp;&nbsp;${esc(i.note)}</div>` : ''}<div class="r"><span>&nbsp;&nbsp;${i.qty} × ${vnd(i.price)}</span><span>${vnd(i.qty * i.price)}</span></div>`).join('')}<hr>
     <div class="r big"><span>TOTAL</span><span>${vnd(o.total)}</span></div>
     ${tt ? `<div class="r"><span>${esc(o.method)}</span><span>${vnd(o.received || o.total)}</span></div>${o.received > o.total ? `<div class="r"><span>Tiền thối / Change</span><span>${vnd(o.received - o.total)}</span></div>` : ''}` : '<p>Chưa thanh toán / Unpaid</p>'}
@@ -839,7 +851,7 @@ function veBill(job) {
     const o = job.order, s = S.shop;
     dong(s.name, '', { size: 38, b: 1, c: 1 });
     [s.address, s.phone].filter(Boolean).forEach(t => dong(String(t), '', { c: 1, size: 22 })); ke();
-    dong(o.no, (o.paidAt || o.openedAt).slice(0, 16)); ke();
+    dauBill(o).forEach(([a, b]) => dong(a, String(b))); ke();
     o.items.forEach(i => { dong(i.name, '', { b: 1 }); if (i.note) dong('  ' + i.note, '', { size: 22 }); dong('  ' + i.qty + ' × ' + vnd(i.price), vnd(i.qty * i.price)); });
     ke(); dong('TOTAL', vnd(o.total), { size: 34, b: 1 });
     if (o.status === 'Đã thanh toán') {

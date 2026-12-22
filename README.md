@@ -27,3 +27,5 @@ Mỗi ngày chốt một lần, ở mục Báo cáo. Tiền đầu ngày lấy t
 ## QR chuyển khoản
 
 Chọn Chuyển khoản lúc thu tiền thì app tự vẽ mã VietQR có sẵn số tiền của đơn, không gọi dịch vụ ngoài. Tài khoản lấy từ ba dòng Ngân hàng, Số tài khoản, Chủ tài khoản ở tab Cài đặt trong Sheet, không để trong repo. App không biết tiền đã về hay chưa.
+
+Mã đơn có dạng CAFE-năm tháng ngày-số thứ tự trong ngày, ví dụ CAFE-261222-003. Nội dung chuyển khoản trong QR là "NAIA" kèm mã này, bỏ dấu gạch.
