@@ -16,4 +16,4 @@ Không đưa link Google Sheet, link `/exec`, mã PIN hay dữ liệu bán hàng
 
 ## Giao diện
 
-Theo phong cách app Naia Retreat (kính mờ, chữ hệ thống, tiêu đề lớn), màu nhấn xanh ngọc `#276b5d`. Chạy trên iPhone và máy POS Android: từ 820px trở lên, menu và đơn nằm cạnh nhau. Khách trả sau nằm ở danh sách đơn chưa thu tiền, không chọn bàn.
+Theo phong cách app Naia Retreat (kính mờ, chữ hệ thống, tiêu đề lớn), màu nhấn xanh dương `#2a5c8c`. Chạy trên iPhone và máy POS Android: từ 820px trở lên, menu và đơn nằm cạnh nhau. Khách trả sau nằm ở danh sách đơn chưa thu tiền, không chọn bàn.
