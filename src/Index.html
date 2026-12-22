@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,17 +23,17 @@
 --bong:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.3)}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none;background:var(--day)}
-body{margin:0;color:var(--chu);font:16px/1.42 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:-.012em;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+html{-webkit-text-size-adjust:100%;scroll-padding:80px 0 130px;scrollbar-color:var(--ctl) transparent;overscroll-behavior-y:none;background:var(--day)}
+body{margin:0;color:var(--chu);font:16px/1.42 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:-.012em;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:clip;overflow-wrap:break-word}
 body:before{content:"";position:fixed;top:-10vh;right:-10vw;bottom:-10vh;left:-10vw;z-index:-1;pointer-events:none;background:radial-gradient(60% 40% at 10% 6%,var(--nhat),transparent 70%),radial-gradient(55% 38% at 96% 32%,rgba(140,150,170,.26),transparent 70%),radial-gradient(70% 45% at 28% 94%,var(--nhat),transparent 70%),var(--day)}
 ::selection{background:var(--nut);color:var(--tren)}
 button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-button{min-height:46px;border:0;background:var(--xam);border-radius:999px;padding:8px 18px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+button{min-height:46px;border:0;background:var(--xam);border-radius:999px;padding:8px 18px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;transition:transform .18s cubic-bezier(.2,.9,.25,1)}
 button:active:not(:disabled){transform:scale(.96);transition-duration:.08s}
 @media(hover:hover){button:hover:not(:disabled){filter:brightness(.96)}}
 button:disabled{opacity:.42;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--chinh);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[role=group]:focus-visible{outline:3px solid var(--chinh);outline-offset:2px}
 input,select{width:100%;min-height:50px;border:1px solid var(--ctl);border-radius:14px;padding:10px 14px;background:var(--dac);font-size:17px;caret-color:var(--chinh)}
 input::placeholder{color:var(--mo);opacity:1}
 .pri{background:var(--nut);color:var(--tren)}
@@ -41,12 +41,12 @@ input::placeholder{color:var(--mo);opacity:1}
 .big{min-height:56px;font-size:18px}.full{width:100%}
 h1,h2,b,.h{font-weight:700}h1,h2{text-wrap:balance}
 h2{font-size:22px;letter-spacing:-.022em;margin:28px 4px 10px;line-height:1.2}
-.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.num{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .note{color:var(--mo);font-size:14px}
 .tot{font:700 28px/1.15 var(--so);font-variant-numeric:tabular-nums}
 .wrap{max-width:1000px;margin:0 auto;padding:6px 16px calc(112px + env(safe-area-inset-bottom))}
 .dau{max-width:1000px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;gap:10px}
-.dau div{flex:1}.dau h1{font-size:34px;line-height:1.12;margin:0;letter-spacing:.005em}.dau p{margin:0 0 1px;font-size:14px;font-weight:600;color:var(--mo)}
+.dau div{flex:1}.dau h1{font-size:34px;line-height:1.12;margin:0;letter-spacing:.005em}.dau p{margin:2px 0 0;font-size:14px;font-weight:600;color:var(--mo)}
 .tron{width:46px;height:46px;padding:0;border-radius:50%;color:var(--chinh);background:var(--kinh);border:.5px solid var(--kv);box-shadow:inset 0 1px 0 var(--sang),0 2px 8px rgba(30,30,40,.08)}
 .nho{position:sticky;top:var(--ban,0px);z-index:5;height:64px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--thanh);border-bottom:.5px solid var(--vien);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
 .nho h1{font-size:20px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -87,12 +87,12 @@ nav .mark{display:none}
 .row{display:flex;align-items:center;gap:12px;justify-content:space-between}
 .line b{font-weight:600}
 .qty{display:flex;align-items:center;background:var(--xam);border-radius:23px}.qty b{min-width:26px;text-align:center;font:700 18px var(--so)}.qty button{width:46px;min-height:44px;padding:0;background:none;color:var(--chinh)}
-.nt{background:none;padding:0 8px 0 0;justify-content:flex-start;text-align:left;color:var(--mo);font-size:15px;font-weight:500;flex:1;min-height:44px;line-height:1.3}.nt svg{width:18px;height:18px}.nt.has{color:var(--dat);font-weight:600}
+.nt{overflow-wrap:anywhere;background:none;padding:0 8px 0 0;justify-content:flex-start;text-align:left;color:var(--mo);font-size:15px;font-weight:500;flex:1;min-height:44px;line-height:1.3}.nt svg{width:18px;height:18px}.nt.has{color:var(--dat);font-weight:600}
 .tag{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--nuoc)}.tag svg{width:16px;height:16px}
 .sum{padding:16px 0}
-.empty{text-align:center;color:var(--mo);padding:30px 16px}.empty svg{width:42px;height:42px;stroke-width:1.2;color:var(--chinh)}.empty p{margin:6px 0}.empty b{color:var(--chu)}
-.dlg{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(10,12,16,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:mo .2s}
-.dlg>div{position:relative;background:var(--dac);width:100%;max-width:560px;max-height:92vh;overflow:auto;overscroll-behavior:contain;border-radius:26px 26px 0 0;padding:30px 18px calc(18px + env(safe-area-inset-bottom));outline:0;box-shadow:0 -10px 40px rgba(20,20,30,.2);animation:len .36s cubic-bezier(.2,.9,.25,1)}
+.empty{text-align:center;color:var(--mo);padding:30px 16px}.empty svg{width:42px;height:42px;stroke-width:1.2}.empty p{margin:6px 0}.empty b{color:var(--chu)}
+.dlg{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(10,12,16,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:mo .15s}
+.dlg>div{position:relative;background:var(--dac);width:100%;max-width:560px;max-height:92vh;overflow:auto;overscroll-behavior:contain;border-radius:26px 26px 0 0;padding:30px 18px calc(18px + env(safe-area-inset-bottom));outline:0;box-shadow:0 -10px 40px rgba(20,20,30,.2);animation:len .22s cubic-bezier(.2,.9,.25,1)}
 .dlg>div:before{content:"";position:absolute;top:9px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--ctl);opacity:.5}
 @keyframes mo{from{opacity:0}}@keyframes len{from{transform:translateY(60px);opacity:0}}
 @media(min-width:600px){.dlg{align-items:center;padding:16px}.dlg>div{border-radius:26px;padding:26px 24px 24px}.dlg>div:before{display:none}.dlg .btns{bottom:-24px!important;margin-bottom:-24px!important;padding-bottom:24px!important}}
@@ -118,15 +118,17 @@ label,.lb{display:block;margin:20px 0 8px;font-weight:600}
 .nhan{grid-column:2;display:flex;font-size:12px;color:var(--mo)}.nhan span{flex:1;text-align:center;white-space:nowrap}
 .list{overflow:hidden;padding:2px 16px}
 .list>*{width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:0;border-bottom:.5px solid var(--vien);background:none;padding:12px 0;text-align:left;font-weight:500}
-.list>*:last-child{border-bottom:0}.list b{font-weight:600}.list b.num{flex:none}.list small{color:var(--mo);font-size:13.5px}.list .row{color:var(--chu);gap:10px;justify-content:flex-start}.list .row svg{color:var(--chinh)}
+.list>*:last-child{border-bottom:0}.list b{font-weight:600}.list b.num{flex:none}.list small{color:var(--mo);font-size:13.5px}.list .row{color:var(--chu);gap:10px;justify-content:flex-start}.list .row svg{color:var(--mo)}
 .list>button:active{transform:none!important;opacity:.6}
 .void{text-decoration:line-through;color:var(--mo)}
 .chot{display:inline-flex;align-items:center;gap:8px}.chot svg{color:var(--nuoc);stroke-width:2.4}.lech{color:var(--dat)}.lechd:empty{display:none}.lechd{margin:8px 0 0;font:700 20px/1.2 var(--so)}
 .doi{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}.doi+.note:empty{display:none}
 .tinh{background:var(--xam);border-radius:16px;padding:6px 16px;margin-top:14px}.tinh .row{padding:8px 0}.tinh .row:last-child{border-top:.5px solid var(--vien);font-size:19px}
-.tt .row{padding:6px 0;font-size:15px}.tt .row:last-child{border-top:0;font-size:15px}.tt b{text-align:right;overflow-wrap:anywhere}
+.tt span{flex:none}.tt .row{padding:6px 0;font-size:15px}.tt .row:last-child{border-top:0;font-size:15px}.tt b{text-align:right;overflow-wrap:anywhere}
+.loi{color:var(--dat);font-weight:600;font-size:15px;margin:8px 0 0}.dlg .loi{margin:8px 0 0}[aria-invalid=true]{border-color:var(--dat);box-shadow:0 0 0 1px var(--dat)}
+.xuong i{display:block;border-radius:18px;background:var(--xam);margin-top:10px;animation:tho 1.2s infinite alternate ease-in-out}@keyframes tho{to{opacity:.5}}
 .warn,.ok{border-radius:14px;padding:12px 16px;margin:10px 0 14px}.warn{background:var(--gapn);color:var(--dat)}.ok{background:var(--xam)}
-#toast{position:fixed;left:16px;right:16px;top:calc(14px + var(--ban,0px) + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:min(480px,calc(100% - 32px));background:#1c1c1e;color:#fff;border-radius:22px;padding:13px 20px;font-weight:600;z-index:40;text-align:center;pointer-events:none;box-shadow:0 10px 30px #0004;animation:roi .3s cubic-bezier(.2,.9,.25,1)}
+#toast{position:fixed;left:16px;right:16px;top:calc(14px + var(--ban,0px) + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:min(480px,calc(100% - 32px));background:#1c1c1e;color:#fff;border-radius:22px;padding:13px 20px;font-weight:600;z-index:40;text-align:center;pointer-events:none;box-shadow:0 10px 30px #0004;animation:roi .2s cubic-bezier(.2,.9,.25,1)}
 @keyframes roi{from{transform:translateY(-16px);opacity:0}}
 @media(prefers-color-scheme:dark){#toast{background:#f2f2f7;color:#000}}
 #toast.bad{color:#fff;background:#7d5400}
@@ -172,7 +174,7 @@ nav .mark{display:grid;width:52px;height:52px;border-radius:14px;margin:0 0 14px
 <body>
 <main id="app"></main>
 <div id="dlg"></div>
-<div id="load" hidden><span>Đang xử lý…</span></div>
+<div id="load" role="status" hidden><span>Đang xử lý…</span></div>
 <div id="toast" role="status" hidden></div>
 <div id="cho"></div>
 <div id="print"></div>
@@ -266,6 +268,20 @@ function toast(m, bad) {
   t.textContent = m; t.className = bad ? 'bad' : ''; t.hidden = false;
   clearTimeout(tmr); tmr = setTimeout(() => { t.hidden = true; }, bad ? 6000 : 3000);
 }
+/** Báo lỗi ngay dưới ô cần sửa. ds là các cặp [ô, câu báo]; đưa con trỏ về ô sai đầu tiên. */
+function loiO(ds) {
+  ds.forEach(([q, m]) => {
+    const o = $(q), id = o.id + 'Loi';
+    let p = $('#' + id);
+    if (!p) { p = document.createElement('p'); p.id = id; p.className = 'loi'; p.setAttribute('role', 'alert'); (o.closest('.amt') || o).after(p); }
+    p.textContent = m;
+    if (o.matches('input')) o.setAttribute('aria-invalid', 'true');
+    o.setAttribute('aria-describedby', id);
+    o.addEventListener('input', () => { p.remove(); o.removeAttribute('aria-invalid'); o.removeAttribute('aria-describedby'); }, { once: true });
+  });
+  const o = $(ds[0][0]);
+  o.focus({ preventScroll: true }); o.scrollIntoView({ block: 'center' });
+}
 async function reload() { S = await call('boot'); }
 let dongBoTu = 0; // mạng chậm thì chờ lần trước xong, quá 30 giây coi như lần đó đã mất
 /** Tự cập nhật danh sách đơn để đơn mở ở iPhone hiện trên POS và ngược lại. */
@@ -317,8 +333,10 @@ function manHinh() {
 }
 const thu = () => { const t = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()); return t[0].toUpperCase() + t.slice(1); };
 const head = (t, back) => back ? `<header class="nho"><button class="tron" data-a="${back}" aria-label="Quay lại">${ic('back')}</button><h1>${t}</h1></header>`
-  : `<header class="dau"><div><p>${thu()}</p><h1>${t}</h1></div><button class="tron" data-a="refresh" aria-label="Tải lại">${ic('sync')}</button></header>`;
+  : `<header class="dau"><div><h1>${t}</h1><p>${thu()}</p></div><button class="tron" data-a="refresh" aria-label="Tải lại">${ic('sync')}</button></header>`;
 const nav = () => `<nav aria-label="Mục chính">${MARK}${[['tables', 'Bán hàng', 'cup'], ['spend', 'Khoản chi', 'spend'], ['report', 'Báo cáo', 'chart'], ['set', 'Thiết bị', 'device']].map(([v, t, i]) => `<button data-a="go" data-v="${v}" ${view === v ? 'class="on" aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('')}</nav>`;
+/** Khung xám giữ chỗ trong lúc chờ số liệu. */
+const xuong = () => `<div class="wrap xuong" aria-hidden="true">${[46, 118, 80, 56, 220].map(h => `<i style="height:${h}px"></i>`).join('')}</div>`;
 const empty = (i, t, s) => `<div class="empty">${ic(i)}<p><b>${t}</b></p><p>${s}</p></div>`;
 
 function daNgoi(o) {
@@ -361,7 +379,7 @@ function menuHtml() {
   if (S.top.length >= 4) gs.unshift(HAY);
   if (!gs.includes(group)) group = gs[0];
   return `<div class="wrap">
-    <div class="find">${ic('find')}<input id="find" type="search" placeholder="Tìm món, gõ không dấu cũng được" aria-label="Tìm món" value="${esc(find)}" autocomplete="off"></div>
+    <div class="find">${ic('find')}<input id="find" type="search" placeholder="Tìm món, gõ không dấu cũng được…" aria-label="Tìm món" value="${esc(find)}" autocomplete="off"></div>
     <div class="cats">${gs.map(g => `<button data-a="grp" data-g="${esc(g)}" ${g === group && !find ? 'class="on" aria-pressed="true"' : ''}>${g === HAY ? '' : `<i class="${laNuoc(g) ? 'd' : ''}"></i>`}${esc(g)}</button>`).join('')}<button data-a="custom">${ic('plus')}Món khác</button></div>
     <div class="grid" id="items">${itemsHtml()}</div></div>`;
 }
@@ -369,7 +387,7 @@ const orderV = () => head(esc(tenDon(D)), 'leave') + menuHtml() + `<div class="b
 const splitV = () => head(esc(tenDon(D)), 'leave') + `<div class="split">${menuHtml()}<section class="side" aria-label="Đơn hàng"><div class="ds">${cartHtml()}</div>${cartBar()}</section></div>`;
 const cartV = () => head(esc(tenDon(D)), 'menu') + `<div class="wrap" style="padding-bottom:170px">${cartHtml()}</div>` + cartBar();
 function cartHtml() {
-  return `<div class="find khach">${ic('note')}<input id="label" maxlength="60" autocomplete="off" aria-label="Ghi chú để nhận ra khách" placeholder="Nhận ra khách, ví dụ: áo xanh" value="${esc(D.label)}"></div>
+  return `<div class="find khach">${ic('note')}<input id="label" maxlength="60" autocomplete="off" aria-label="Ghi chú để nhận ra khách" placeholder="Nhận ra khách, ví dụ: áo xanh…" value="${esc(D.label)}"></div>
     ${rong.matches && !D.no ? '' : `<div class="acts">${rong.matches ? '' : `<button data-a="menu">${ic('plus')}Thêm món</button>`}${D.no ? `<button class="dan" data-a="void">${ic('bin')}Hủy đơn</button>` : ''}</div>`}
     ${D.items.map((i, n) => `<div class="line"><div class="row"><b>${esc(i.name)}</b><b class="num">${vnd(i.qty * i.price)}</b></div>
       <div class="row"><button class="nt ${i.note ? 'has' : ''}" data-a="note" data-n="${n}">${ic('note')}${i.note ? esc(i.note) : 'Thêm ghi chú'}</button>
@@ -392,19 +410,19 @@ function spendList() {
     : `<div class="card">${empty('spend', 'Chưa có khoản chi', 'Khoản chi của ngày này sẽ hiện ở đây.')}</div>`;
 }
 function spendV() {
-  if (!rep) return head('Khoản chi') + '<div class="wrap"></div>' + nav();
+  if (!rep) return head('Khoản chi') + xuong() + nav();
   const chip = (k, x, i) => `<button data-a="pick" data-k="${k}" data-v="${esc(x)}" ${E[k] === x ? 'class="on" aria-pressed="true"' : 'aria-pressed="false"'}>${i || ''}${esc(x)}</button>`;
   return head('Khoản chi') + `<div class="wrap">${dayBar('sDay')}<div class="two-col"><div class="card">
     <label for="sAmt">Số tiền</label><div class="amt"><input id="sAmt" inputmode="numeric" autocomplete="off" placeholder="0" value="${esc(E.amount || '')}"><button data-a="k000" aria-label="Thêm ba số 0">+000</button></div>
-    <div class="lb">Loại chi</div><div class="chips">${S.spendTypes.map(x => chip('type', x)).join('')}</div>
-    <div class="lb">Cách trả</div><div class="pay two">${PT.slice(0, 2).map(x => chip('method', x, ic(PTI[x]))).join('')}</div>
-    <label for="sNote">Ghi chú (không bắt buộc)</label><input id="sNote" maxlength="200" placeholder="Ví dụ: mua rau ở chợ" value="${esc(E.note || '')}">
+    <div class="lb" id="lbT">Loại chi</div><div class="chips" id="sType" role="group" aria-labelledby="lbT" tabindex="-1">${S.spendTypes.map(x => chip('type', x)).join('')}</div>
+    <div class="lb" id="lbM">Cách trả</div><div class="pay two" id="sMethod" role="group" aria-labelledby="lbM" tabindex="-1">${PT.slice(0, 2).map(x => chip('method', x, ic(PTI[x]))).join('')}</div>
+    <label for="sNote">Ghi chú (không bắt buộc)</label><input id="sNote" maxlength="200" placeholder="Ví dụ: mua rau ở chợ…" value="${esc(E.note || '')}">
     <button class="pri big full" style="margin-top:18px" data-a="saveSpend">Lưu khoản chi${rep.day === rep.today ? '' : ' ngày ' + ngayVN(rep.day)}</button></div>
     <div><h2>Đã chi ${vnd(rep.spendTotal)}</h2>${spendList()}</div></div></div>` + nav();
 }
 function reportV() {
   if (ky !== 'day' && bk) return periodV();
-  if (!rep) return head('Báo cáo') + '<div class="wrap"></div>' + nav();
+  if (!rep) return head('Báo cáo') + xuong() + nav();
   return head('Báo cáo') + `<div class="wrap">${kyBar()}${dayBar('day')}
     <div class="card kq">Còn lại (thu trừ chi)<div class="tot ${rep.net < 0 ? 'am' : ''}">${vnd(rep.net)}</div></div>
     <div class="os"><div class="o">Thu từ ${rep.count} đơn<b class="num">${vnd(rep.total)}</b></div><div class="o">Đã chi<b class="num">${vnd(rep.spendTotal)}</b></div></div>
@@ -517,7 +535,7 @@ function staleDlg(msg) {
 function noteDlg(n) {
   const i = D.items[n];
   dlg(`<h2>${esc(i.name)}</h2><div class="chips" style="margin-bottom:12px">${S.quickNotes.map(q => `<button data-a="qn" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
-    <input id="note" aria-label="Ghi chú" value="${esc(i.note)}" maxlength="200" placeholder="Ví dụ: ít đường">
+    <input id="note" aria-label="Ghi chú" value="${esc(i.note)}" maxlength="200" placeholder="Ví dụ: ít đường…">
     ${i.qty > 1 ? '<p class="note">Ghi chú áp dụng cho cả ' + i.qty + ' phần. Muốn khác nhau thì bấm Tách 1 phần.</p>' : ''}
     <div class="btns">${i.qty > 1 ? '<button id="split">Tách 1 phần</button>' : ''}<button class="pri" id="okNote">Lưu ghi chú</button></div>`);
   $('#okNote').onclick = () => { i.note = $('#note').value.trim(); dirty = true; closeDlg(); draw(); };
@@ -636,7 +654,7 @@ function payDlg() {
   dlg(`<h2>Thu tiền</h2><p class="note"><span id="maDon">${esc(cu || 'Đơn mới')}</span>${D.label ? ' · ' + esc(D.label) : ''} · ${count()} món</p><div class="tot num" style="font-size:34px">${vnd(t)}</div>
     <div class="pay">${PT.map(x => `<button data-m="${x}" aria-pressed="false">${ic(PTI[x])}${x}</button>`).join('')}</div>
     <div id="cash" hidden><label for="rec">Khách đưa</label><div class="chips" style="margin-bottom:10px">${goi.map((x, n) => `<button data-r="${x}">${n ? vnd(x) : 'Đưa đủ'}</button>`).join('')}</div>
-    <input id="rec" inputmode="numeric" autocomplete="off" placeholder="Hoặc nhập số tiền"><div id="chg" class="tot" role="status" style="margin-top:14px"></div></div>
+    <input id="rec" inputmode="numeric" autocomplete="off" placeholder="Hoặc nhập số tiền…"><div id="chg" class="tot" role="status" style="margin-top:14px"></div></div>
     <div id="qr" hidden></div>
     <div class="btns"><button data-a="close">Quay lại</button><button class="pri" id="doPay" disabled>Chọn cách trả</button></div>`);
   const rec = () => so($('#rec').value);
@@ -689,22 +707,22 @@ function voidDlg(o, after) {
   dlg(`<h2>Hủy đơn ${esc(o.no)}</h2><p>${o.status === 'Đã thanh toán' ? 'Đơn này đã thu ' + vnd(o.total) + '. Hủy sẽ trừ khỏi doanh thu, bạn tự trả lại tiền cho khách.' : 'Đơn vẫn được lưu trong Sheet với trạng thái Đã hủy.'}</p>
     <label for="why">Lý do</label><input id="why" maxlength="200"><div class="chips" style="margin-top:10px">${['Khách đổi ý', 'Nhập nhầm', 'Hết món'].map(x => `<button data-w="${x}">${x}</button>`).join('')}</div>
     <div class="btns"><button data-a="close">Giữ đơn</button><button class="dan" id="doVoid">Hủy đơn này</button></div>`);
-  $('#dlg').querySelectorAll('[data-w]').forEach(b => { b.onclick = () => { $('#why').value = b.dataset.w; }; });
+  $('#dlg').querySelectorAll('[data-w]').forEach(b => { b.onclick = () => { $('#why').value = b.dataset.w; $('#why').dispatchEvent(new Event('input')); }; });
   $('#doVoid').onclick = () => {
     const reason = $('#why').value.trim();
-    if (!reason) return toast('Hãy ghi lý do hủy.', true);
+    if (!reason) return loiO([['#why', 'Hãy ghi hoặc chọn lý do hủy.']]);
     run(async () => { await call('void', { id: o.id, ver: o.ver, reason }); closeDlg(); toast('Đã hủy đơn ' + o.no); await after(); draw(); });
   };
 }
 function seeSpendDlg(c) {
   const huy = c.status === 'Đã hủy';
   dlg(`<h2>${esc(c.type)}</h2><div class="tot num">${vnd(c.amount)}</div><p>${esc(c.day.split('-').reverse().join('/'))} · ${esc(c.method)}${c.note ? '<br>' + esc(c.note) : ''}</p>
-    ${huy ? `<p>Đã hủy: ${esc(c.reason)}</p>` : '<label for="why">Nhập sai? Ghi lý do rồi bấm Hủy, sau đó nhập lại khoản đúng.</label><input id="why" maxlength="200" placeholder="Ví dụ: nhầm số tiền">'}
+    ${huy ? `<p>Đã hủy: ${esc(c.reason)}</p>` : '<label for="why">Nhập sai? Ghi lý do rồi bấm Hủy, sau đó nhập lại khoản đúng.</label><input id="why" maxlength="200" placeholder="Ví dụ: nhầm số tiền…">'}
     <div class="btns"><button data-a="close">Đóng</button>${huy ? '' : '<button class="dan" id="voSp">Hủy khoản chi này</button>'}</div>`);
   if (huy) return;
   $('#voSp').onclick = () => {
     const reason = $('#why').value.trim();
-    if (!reason) return toast('Hãy ghi lý do hủy.', true);
+    if (!reason) return loiO([['#why', 'Hãy ghi lý do hủy.']]);
     run(async () => { await call('voidSpend', { id: c.id, reason }); closeDlg(); rep = await call('report', { day: rep.day }); draw(); toast('Đã hủy khoản chi'); });
   };
 }
@@ -724,9 +742,9 @@ function chotDlg(cu) {
     <label for="cCt">Tiền mặt đếm được</label><input id="cCt" inputmode="numeric" autocomplete="off" placeholder="Để trống nếu không đếm" value="${esc(c.counted)}"><p id="cDf" role="status" class="lechd"></p>
     <div class="doi"><div><label for="cCa">Cất đi</label><input id="cCa" inputmode="numeric" autocomplete="off" placeholder="0" value="${esc(c.out)}"></div>
     <div><label for="cLe">Để lại cho ca sau</label><input id="cLe" inputmode="numeric" autocomplete="off" value="${esc(c.left)}"></div></div><p id="cOu" role="status" class="note"></p>
-    <div id="cNg" hidden><label for="cRe">Tiền cất đi đưa cho ai?</label><input id="cRe" maxlength="60" autocomplete="off" placeholder="Tên người nhận tiền" value="${esc(c.receiver)}">
+    <div id="cNg" hidden><label for="cRe">Tiền cất đi đưa cho ai?</label><input id="cRe" maxlength="60" autocomplete="off" placeholder="Tên người nhận tiền…" value="${esc(c.receiver)}">
     ${rep.receivers.length ? `<div class="chips" style="margin-top:10px">${rep.receivers.map(x => `<button data-ng="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</div>
-    <label for="cNo">Ghi chú (không bắt buộc)</label><input id="cNo" maxlength="200" placeholder="Ví dụ: thiếu do thối nhầm" value="${esc(c.note)}">
+    <label for="cNo">Ghi chú (không bắt buộc)</label><input id="cNo" maxlength="200" placeholder="Ví dụ: thiếu do thối nhầm…" value="${esc(c.note)}">
     <div class="btns"><button data-a="close">Quay lại</button><button class="pri" id="cOk">Chốt ngày</button></div>`);
   const tinh = () => {
     const can = so($('#cFl').value) + thu - chi, dem = $('#cCt').value;
@@ -746,9 +764,9 @@ function chotDlg(cu) {
     if (q === '#cCa' || q === '#cLe') { sua = v ? q : ''; if (!v) $('#cCa').value = $('#cLe').value = ''; }
     tinh();
   }; });
-  $('#dlg').querySelectorAll('[data-ng]').forEach(b => { b.onclick = () => { $('#cRe').value = b.dataset.ng; }; });
+  $('#dlg').querySelectorAll('[data-ng]').forEach(b => { b.onclick = () => { $('#cRe').value = b.dataset.ng; $('#cRe').dispatchEvent(new Event('input')); }; });
   tinh();
-  $('#cOk').onclick = () => !$('#cNg').hidden && !$('#cRe').value.trim() ? (toast('Hãy ghi tiền cất đi đưa cho ai.', true), $('#cRe').focus()) : run(async () => {
+  $('#cOk').onclick = () => !$('#cNg').hidden && !$('#cRe').value.trim() ? loiO([['#cRe', 'Hãy ghi tiền cất đi đưa cho ai.']]) : run(async () => {
     const p = { id: c.id, day: rep.day, float: $('#cFl').value, counted: $('#cCt').value, left: $('#cLe').value, out: $('#cCa').value, sua, receiver: $('#cRe').value.trim(), note: $('#cNo').value.trim() };
     try { await call('closeDay', { ...p, total: rep.total, spendTotal: rep.spendTotal }); }
     catch (e) {
@@ -759,12 +777,12 @@ function chotDlg(cu) {
   });
 }
 function customDlg() {
-  dlg(`<h2>Món không có trong menu</h2><label for="cn">Tên món</label><input id="cn" maxlength="80"><label for="cp">Giá (đồng)</label><input id="cp" inputmode="numeric" placeholder="Ví dụ: 50.000">
+  dlg(`<h2>Món không có trong menu</h2><label for="cn">Tên món</label><input id="cn" maxlength="80"><label for="cp">Giá (đồng)</label><input id="cp" inputmode="numeric" placeholder="Ví dụ: 50.000…">
     <div class="btns"><button data-a="close">Quay lại</button><button class="pri" id="okC">Thêm vào đơn</button></div>`);
   $('#cp').oninput = () => { const n = so($('#cp').value); $('#cp').value = n ? n.toLocaleString('vi-VN') : ''; };
   $('#okC').onclick = () => {
     const name = $('#cn').value.trim(), price = so($('#cp').value);
-    if (!name || !price) return toast('Cần có tên món và giá.', true);
+    if (!name || !price) return loiO([!name && ['#cn', 'Hãy ghi tên món.'], !price && ['#cp', 'Hãy nhập giá lớn hơn 0.']].filter(Boolean));
     D.items.push({ key: uid(), id: 'KHAC', name, price, qty: 1, note: '', sent: 0 });
     dirty = true; closeDlg(); draw();
   };
@@ -1014,9 +1032,8 @@ const act = {
   seeSpend: b => seeSpendDlg(rep.spend[b.dataset.n]),
   saveSpend: () => {
     const amount = so(E.amount);
-    if (!amount) return toast('Hãy nhập số tiền chi.', true);
-    if (!E.type) return toast('Hãy chọn loại chi.', true);
-    if (!E.method) return toast('Hãy chọn cách trả.', true);
+    const thieu = [!amount && ['#sAmt', 'Hãy nhập số tiền chi.'], !E.type && ['#sType', 'Hãy chọn loại chi.'], !E.method && ['#sMethod', 'Hãy chọn cách trả.']].filter(Boolean);
+    if (thieu.length) return loiO(thieu);
     E.id = E.id || uid(); // giữ mã khi bấm lại sau lỗi mạng để không ghi trùng
     run(async () => {
       const c = await call('spend', { id: E.id, amount, type: E.type, method: E.method, note: E.note || '', day: E.day || '' });

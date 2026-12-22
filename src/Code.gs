@@ -563,7 +563,7 @@ function apDung_(p) {
       if (!goc.name || !(goc.price > 0)) throw loi_('SAI', 'Món ngoài menu cần có tên và giá.');
     }
     if (!goc) goc = menu[i.id];
-    if (!goc) throw loi_('GIA', 'Món "' + chu_(i.name, 80) + '" không còn trong menu.');
+    if (!goc) throw loi_('GIA', 'Món “' + chu_(i.name, 80) + '” không còn trong menu.');
     return {
       key: key, id: goc.id, group: goc.group, name: goc.name, price: goc.price, qty: qty,
       note: chu_(i.note, 200), sent: truoc ? Math.max(0, Math.min(truoc.sent, qty, Number(i.sent) || 0)) : 0
@@ -645,7 +645,7 @@ function taoTab_(ss, t) {
 
 function tab_(t) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(t.name);
-  if (!sh) throw loi_('CAIDAT', 'Thiếu tab "' + t.name + '". Vào Apps Script, chạy lại hàm caiDat.');
+  if (!sh) throw loi_('CAIDAT', 'Thiếu tab “' + t.name + '”. Vào Apps Script, chạy lại hàm caiDat.');
   return sh;
 }
 
@@ -675,7 +675,7 @@ function taiKhoan_(cd) {
   const gon = function (x) { return x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, ''); };
   const khoa = gon(ten);
   const bin = /^\d{6}$/.test(khoa) ? khoa : TEN_KHAC[khoa] || Object.keys(NGAN_HANG).filter(function (b) { return gon(NGAN_HANG[b]) === khoa; })[0];
-  if (!bin) return { error: ten ? 'App chưa nhận ra ngân hàng "' + ten + '".' : 'Chưa ghi tên ngân hàng.' };
+  if (!bin) return { error: ten ? 'App chưa nhận ra ngân hàng “' + ten + '”.' : 'Chưa ghi tên ngân hàng.' };
   if (!/^[A-Za-z0-9]{4,19}$/.test(so)) return { error: 'Số tài khoản chưa đúng.' };
   return { bin: bin, name: NGAN_HANG[bin] || ten, account: so, holder: String(cd['Chủ tài khoản'] || '').trim() };
 }
