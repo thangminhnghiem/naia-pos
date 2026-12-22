@@ -114,6 +114,7 @@ label,.lb{display:block;margin:20px 0 8px;font-weight:600}
 .list>button:active{transform:none!important;opacity:.6}
 .void{text-decoration:line-through;color:var(--mo)}
 .chot{display:inline-flex;align-items:center;gap:8px}.chot svg{color:var(--nuoc);stroke-width:2.4}.lech{color:var(--dat)}.lechd:empty{display:none}.lechd{margin:8px 0 0;font:700 20px/1.2 var(--so)}
+.doi{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}.doi+.note:empty{display:none}
 .tinh{background:var(--xam);border-radius:16px;padding:6px 16px;margin-top:14px}.tinh .row{padding:8px 0}.tinh .row:last-child{border-top:.5px solid var(--vien);font-size:19px}
 .warn,.ok{border-radius:14px;padding:12px 16px;margin:10px 0 14px}.warn{background:var(--gapn);color:var(--dat)}.ok{background:var(--xam)}
 #toast{position:fixed;left:16px;right:16px;top:calc(14px + var(--ban,0px) + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:min(480px,calc(100% - 32px));background:#1c1c1e;color:#fff;border-radius:22px;padding:13px 20px;font-weight:600;z-index:40;text-align:center;pointer-events:none;box-shadow:0 10px 30px #0004;animation:roi .3s cubic-bezier(.2,.9,.25,1)}
@@ -405,7 +406,7 @@ function chotHtml() {
   const c = rep.close, nut = t => `<button class="pri big full" data-a="chot">${ic('lock')}${t}</button>`;
   if (!c) return `<div style="margin-top:14px">${nut(rep.day === rep.today ? 'Chốt ngày hôm nay' : 'Chốt ngày ' + ngayVN(rep.day))}</div>`;
   return `<div class="card" style="margin-top:14px"><div class="row"><b class="chot">${ic('check')}Đã chốt lúc ${gioChot(c)}</b>${rep.closeStale || c.counted == null ? '' : `<b class="${c.diff ? 'lech' : ''}">${lechChu(c.diff)}</b>`}</div>
-    ${rep.closeStale ? '<div class="warn">Có đơn hoặc khoản chi thay đổi sau khi chốt. Hãy chốt lại để phiếu đúng số liệu.</div>' : `<p class="note">Tiền mặt phải có ${vnd(c.due)}${c.counted == null ? ', chưa đếm két' : ', đếm được ' + vnd(c.counted)}. Để lại cho ngày sau ${vnd(c.left)}${c.note ? '. Ghi chú: ' + esc(c.note) : ''}</p>`}
+    ${rep.closeStale ? '<div class="warn">Có đơn hoặc khoản chi thay đổi sau khi chốt. Hãy chốt lại để phiếu đúng số liệu.</div>' : `<p class="note">Tiền mặt phải có ${vnd(c.due)}${c.counted == null ? ', chưa đếm két' : ', đếm được ' + vnd(c.counted)}. Cất đi ${vnd(c.out)}${c.receiver ? ', đưa cho ' + esc(c.receiver) : ''}, để lại cho ca sau ${vnd(c.left)}${c.note ? '. Ghi chú: ' + esc(c.note) : ''}</p>`}
     <div class="btns" style="margin-top:12px">${rep.closeStale ? nut('Chốt lại') : `<button data-a="chot">Chốt lại</button><button class="pri" data-a="inChot">${ic('print')}Phiếu chốt</button>`}</div></div>`;
 }
 function setV() {
@@ -525,7 +526,8 @@ function seeSpendDlg(c) {
   };
 }
 function chotDlg(cu) {
-  const c = cu || { id: uid(), float: '', counted: '', left: '', note: '' };
+  const c = cu || { id: uid(), float: '', counted: '', out: '', left: '', sua: '', receiver: '', note: '' };
+  let sua = c.sua; // ô nhập sau cùng trong hai ô cất đi và để lại; ô còn lại do app tính
   const cu1 = rep.close, tr = rep.prevClose, chu = n => n ? n.toLocaleString('vi-VN') : '';
   if (!cu) { c.float = chu(cu1 ? cu1.float : tr ? tr.left : 0); if (cu1) c.note = cu1.note; }
   const thu = rep.byMethod[PT[0]], chi = rep.spendByMethod[PT[0]];
@@ -537,22 +539,34 @@ function chotDlg(cu) {
     <div class="tinh"><div class="row"><span>Tiền mặt đã thu</span><span class="num">+ ${vnd(thu)}</span></div><div class="row"><span>Tiền mặt đã chi</span><span class="num">− ${vnd(chi)}</span></div>
     <div class="row"><b>Phải có trong két</b><b class="num" id="cDue"></b></div></div>
     <label for="cCt">Tiền mặt đếm được</label><input id="cCt" inputmode="numeric" autocomplete="off" placeholder="Để trống nếu không đếm" value="${esc(c.counted)}"><p id="cDf" role="status" class="lechd"></p>
-    <label for="cLe">Tiền để lại cho ngày sau</label><input id="cLe" inputmode="numeric" autocomplete="off" placeholder="Để trống nếu để lại hết" value="${esc(c.left)}"><p id="cOu" role="status" class="note"></p>
+    <div class="doi"><div><label for="cCa">Cất đi</label><input id="cCa" inputmode="numeric" autocomplete="off" placeholder="0" value="${esc(c.out)}"></div>
+    <div><label for="cLe">Để lại cho ca sau</label><input id="cLe" inputmode="numeric" autocomplete="off" value="${esc(c.left)}"></div></div><p id="cOu" role="status" class="note"></p>
+    <div id="cNg" hidden><label for="cRe">Tiền cất đi đưa cho ai?</label><input id="cRe" maxlength="60" autocomplete="off" placeholder="Tên người nhận tiền" value="${esc(c.receiver)}">
+    ${rep.receivers.length ? `<div class="chips" style="margin-top:10px">${rep.receivers.map(x => `<button data-ng="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</div>
     <label for="cNo">Ghi chú (không bắt buộc)</label><input id="cNo" maxlength="200" placeholder="Ví dụ: thiếu do thối nhầm" value="${esc(c.note)}">
     <div class="btns"><button data-a="close">Quay lại</button><button class="pri" id="cOk">Chốt ngày</button></div>`);
   const tinh = () => {
     const can = so($('#cFl').value) + thu - chi, dem = $('#cCt').value;
     $('#cDue').textContent = vnd(can);
     $('#cDf').textContent = dem ? lechChu(so(dem) - can) : '';
-    const co = Math.max(0, dem ? so(dem) : can), le = $('#cLe').value ? so($('#cLe').value) : co;
-    $('#cOu').textContent = le > co ? 'Nhiều hơn tiền đang có trong két (' + vnd(co) + ').' : 'Để lại ' + vnd(le) + ', rút ra ' + vnd(co - le) + '.';
-    $('#cOu').classList.toggle('lech', le > co); $('#cOk').disabled = le > co;
+    const co = Math.max(0, dem ? so(dem) : can), hien = n => n.toLocaleString('vi-VN');
+    const nhap = sua ? so($(sua).value) : 0, qua = nhap > co;
+    $('#cLe').placeholder = hien(co);
+    if (sua) $(sua === '#cCa' ? '#cLe' : '#cCa').value = qua ? '' : hien(co - nhap);
+    $('#cOu').textContent = qua ? 'Nhiều hơn tiền đang có trong két (' + vnd(co) + ').' : sua ? '' : 'Nhập một ô, app tự tính ô kia. Bỏ trống thì để lại hết.';
+    $('#cNg').hidden = qua || !so($('#cCa').value);
+    $('#cOu').classList.toggle('lech', qua); $('#cOk').disabled = qua;
     $('#cDf').classList.toggle('lech', !!dem && so(dem) !== can);
   };
-  ['#cFl', '#cCt', '#cLe'].forEach(q => { $(q).oninput = () => { const v = $(q).value.replace(/\D/g, ''); $(q).value = v ? Number(v).toLocaleString('vi-VN') : ''; tinh(); }; });
+  ['#cFl', '#cCt', '#cCa', '#cLe'].forEach(q => { $(q).oninput = () => {
+    const v = $(q).value.replace(/\D/g, ''); $(q).value = v ? Number(v).toLocaleString('vi-VN') : '';
+    if (q === '#cCa' || q === '#cLe') { sua = v ? q : ''; if (!v) $('#cCa').value = $('#cLe').value = ''; }
+    tinh();
+  }; });
+  $('#dlg').querySelectorAll('[data-ng]').forEach(b => { b.onclick = () => { $('#cRe').value = b.dataset.ng; }; });
   tinh();
-  $('#cOk').onclick = () => run(async () => {
-    const p = { id: c.id, day: rep.day, float: $('#cFl').value, counted: $('#cCt').value, left: $('#cLe').value, note: $('#cNo').value.trim() };
+  $('#cOk').onclick = () => !$('#cNg').hidden && !$('#cRe').value.trim() ? (toast('Hãy ghi tiền cất đi đưa cho ai.', true), $('#cRe').focus()) : run(async () => {
+    const p = { id: c.id, day: rep.day, float: $('#cFl').value, counted: $('#cCt').value, left: $('#cLe').value, out: $('#cCa').value, sua, receiver: $('#cRe').value.trim(), note: $('#cNo').value.trim() };
     try { await call('closeDay', { ...p, total: rep.total, spendTotal: rep.spendTotal }); }
     catch (e) {
       if (e.code === 'DOI') { rep = await call('report', { day: rep.day }); draw(); chotDlg(p); } // giữ số đã nhập, chỉ cập nhật thu chi
@@ -590,14 +604,14 @@ function dongChot(j) {
   d('  Phải có', vnd(c.due), { b: 1 });
   d('  Đếm được', c.counted == null ? 'Chưa đếm' : vnd(c.counted));
   if (c.counted != null) d('  Chênh lệch', lechChu(c.diff), { b: 1 });
-  d('  Để lại ngày sau', vnd(c.left), { b: 1 }); if (c.out) d('  Rút ra', vnd(c.out));
+  d('  Cất đi', vnd(c.out), { b: 1 }); if (c.receiver) d('  Đưa cho', c.receiver); d('  Để lại ca sau', vnd(c.left), { b: 1 });
   ke();
   if (j.voidCount) d('Đơn hủy: ' + j.voidCount, vnd(j.voidTotal));
   if (c.openCount) d('Đơn chưa thu tiền lúc chốt', String(c.openCount));
   if (c.note) d('Ghi chú: ' + c.note);
   if (j.voidCount || c.openCount || c.note) ke();
   if (j.items.length) { d('Món đã bán', '', { b: 1 }); j.items.forEach(i => d('  ' + i.qty + ' × ' + i.name, vnd(i.total))); ke(); }
-  d('Người chốt: ........................');
+  d('Người chốt: ........................'); if (c.out) { d(' '); d('Người nhận tiền: ...................'); }
   return L;
 }
 function paper(job) {

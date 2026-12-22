@@ -172,7 +172,10 @@ test('tiền để lại lúc chốt thành tiền đầu ngày hôm sau, nhắc
   assert.equal(call('report', { day: '2026-01-01' }).data.prevClose, null);
   const c = { id: 'chot-0000001', day: '2026-01-01', float: 510000, counted: 500000, total: 0, spendTotal: 10000 };
   assert.equal(call('closeDay', { ...c, left: 600000 }).code, 'SAI');
-  let k = call('closeDay', { ...c, left: '300.000' }).data;
+  assert.equal(call('closeDay', { ...c, left: 300000, receiver: ' ' }).code, 'SAI');
+  let k = call('closeDay', { ...c, left: '300.000', receiver: 'Người A' }).data;
+  assert.equal(k.receiver, 'Người A');
+  assert.deepEqual(call('report', { day: '2026-01-02' }).data.receivers, ['Người A']);
   assert.deepEqual([k.due, k.diff, k.left, k.out], [500000, 0, 300000, 200000]);
   assert.deepEqual(call('report', { day: '2026-01-02' }).data.prevClose, { day: '2026-01-01', left: 300000 });
   k = call('closeDay', { ...c, id: 'chot-0000002', left: '' }).data; // chốt lại, để lại hết
@@ -181,7 +184,11 @@ test('tiền để lại lúc chốt thành tiền đầu ngày hôm sau, nhắc
   const r = call('report', { day: '2026-01-05' }).data;
   assert.deepEqual([r.prevClose.left, r.unclosed], [500000, ['2026-01-03']]);
   assert.equal(call('report', { day: '2025-12-31' }).data.prevClose, null);
-  assert.equal(g.sheets['Chốt ngày'].d[0].length, g.sheets['Chốt ngày'].d[1].length);
+  g.sheets['Chốt ngày'].d = g.sheets['Chốt ngày'].d.map(x => x.slice(0, 19)); // tab của bản chưa có cột Đưa tiền cho
+  assert.equal(call('report', { day: '2026-01-02' }).data.prevClose.left, 500000);
+  call('closeDay', { id: 'chot-0000003', day: '2026-01-03', float: 500000, left: 90000, receiver: '=B', total: 0, spendTotal: 10000 });
+  assert.deepEqual([g.sheets['Chốt ngày'].d[0][19], g.sheets['Chốt ngày'].d[3][19]], ['Đưa tiền cho', '=B']);
+  assert.equal(g.sheets['Chốt ngày'].d[0].length, g.sheets['Chốt ngày'].d[3].length);
 });
 test('đọc giá viết nhiều kiểu', () => {
   const { app } = moi();

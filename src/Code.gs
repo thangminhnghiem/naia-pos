@@ -62,8 +62,8 @@ const TABS = {
   closes: {
     name: 'Chốt ngày',
     head: ['Ngày', 'Chốt lúc', 'Số đơn', 'Tổng thu', 'Thu tiền mặt', 'Thu chuyển khoản', 'Thu thẻ', 'Tổng chi', 'Chi tiền mặt',
-      'Còn lại (thu trừ chi)', 'Tiền mặt đầu ngày', 'Tiền mặt phải có', 'Tiền mặt đếm được', 'Chênh lệch', 'Để lại cho ngày sau', 'Rút ra', 'Đơn chưa thu', 'Ghi chú', 'ID'],
-    text: [1, 2, 18, 19]
+      'Còn lại (thu trừ chi)', 'Tiền mặt đầu ngày', 'Tiền mặt phải có', 'Tiền mặt đếm được', 'Chênh lệch', 'Để lại cho ca sau', 'Cất đi', 'Đơn chưa thu', 'Ghi chú', 'ID', 'Đưa tiền cho'],
+    text: [1, 2, 18, 19, 20]
   },
   queue: { name: 'Hàng đợi in', head: ['ID', 'Lúc (ms)', 'Trạng thái', 'Nội dung'], text: [1, 4] }
 };
@@ -262,13 +262,17 @@ function baoCao_(p) {
   const chot = cacChot.filter(function (c) { return c.day === day; }).pop() || null;
   // Tiền đầu ngày là tiền để lại ở lần chốt gần nhất của những ngày trước.
   const truoc = cacChot.reduce(function (m, c) { return c.day < day && (!m || c.day >= m.day) ? c : m; }, null);
+  const nguoiNhan = []; // những người nhận gần đây, để lần sau chỉ cần chạm chọn
+  cacChot.slice().reverse().forEach(function (c) {
+    if (c.receiver && nguoiNhan.indexOf(c.receiver) < 0 && nguoiNhan.length < 6) nguoiNhan.push(c.receiver);
+  });
   const quenChot = {};
   if (truoc) {
     all.forEach(function (o) { if (o.status === DA_TT && o.day > truoc.day && o.day < day) quenChot[o.day] = 1; });
     docChi_().forEach(function (c) { if (c.status !== DA_HUY && c.day > truoc.day && c.day < day) quenChot[c.day] = 1; });
   }
   return {
-    close: chot,
+    close: chot, receivers: nguoiNhan,
     prevClose: truoc && { day: truoc.day, left: truoc.left }, unclosed: Object.keys(quenChot).sort(),
     // Có bán thêm, hủy đơn hoặc sửa khoản chi sau lúc chốt thì phiếu cũ không còn đúng.
     closeStale: !!chot && (chot.total !== total || chot.count !== paid.length || chot.cash !== byMethod[PT[0]] ||
@@ -416,11 +420,14 @@ function chotNgay_(p) {
   const dem = trong(p.counted) ? null : soTien_(p.counted);
   const conLai = dem === null ? phaiCo : dem;
   const deLai = trong(p.left) ? Math.max(0, conLai) : soTien_(p.left);
+  const cat = Math.max(0, conLai) - deLai, nguoi = cat > 0 ? chu_(p.receiver, 60) : '';
   if (deLai > Math.max(0, conLai)) throw loi_('SAI', 'Tiền để lại nhiều hơn số tiền mặt đang có trong két.');
+  if (cat > 0 && !nguoi) throw loi_('SAI', 'Hãy ghi tiền cất đi đưa cho ai.');
   taoTab_(SpreadsheetApp.getActiveSpreadsheet(), TABS.closes); // app nâng từ bản cũ chưa có tab này
+  tab_(TABS.closes).getRange(1, 1, 1, TABS.closes.head.length).setValues([TABS.closes.head]).setFontWeight('bold').setBackground('#ececef'); // bản cũ thiếu cột mới
   tab_(TABS.closes).appendRow([p.day, bayGio_(), r.count, r.total, r.byMethod[PT[0]], r.byMethod[PT[1]], r.byMethod[PT[2]], r.spendTotal,
-    r.spendByMethod[PT_CHI[0]], r.net, dau, phaiCo, dem === null ? '' : dem, dem === null ? '' : dem - phaiCo, deLai, Math.max(0, conLai) - deLai, r.openCount,
-    chu_(p.note, 200), p.id].map(oAnToan_));
+    r.spendByMethod[PT_CHI[0]], r.net, dau, phaiCo, dem === null ? '' : dem, dem === null ? '' : dem - phaiCo, deLai, cat, r.openCount,
+    chu_(p.note, 200), p.id, nguoi].map(oAnToan_));
   return docChot_().pop();
 }
 
@@ -431,7 +438,7 @@ function docChot_() {
       day: String(r[0]), at: String(r[1]), count: Number(r[2]) || 0, total: Number(r[3]) || 0, cash: Number(r[4]) || 0,
       spendTotal: Number(r[7]) || 0, spendCash: Number(r[8]) || 0, float: Number(r[10]) || 0, due: Number(r[11]) || 0,
       counted: r[12] === '' ? null : Number(r[12]), diff: r[13] === '' ? null : Number(r[13]), left: Number(r[14]) || 0, out: Number(r[15]) || 0,
-      openCount: Number(r[16]) || 0, note: String(r[17]), id: String(r[18])
+      openCount: Number(r[16]) || 0, note: String(r[17]), id: String(r[18]), receiver: String(r[19])
     };
   }).filter(function (c) { return c.id; });
 }

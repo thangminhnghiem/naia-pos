@@ -20,4 +20,4 @@ Theo phong cách app Naia Retreat (kính mờ, chữ hệ thống, tiêu đề l
 
 ## Chốt ngày
 
-Mỗi ngày chốt một lần, ở mục Thu chi. Tiền đầu ngày lấy từ "Để lại cho ngày sau" của lần chốt gần nhất. Chốt lại thì thêm dòng mới trong tab Chốt ngày, dòng cuối của ngày là dòng đang dùng.
+Mỗi ngày chốt một lần, ở mục Thu chi. Tiền đầu ngày lấy từ "Để lại cho ca sau" của lần chốt gần nhất. Chốt lại thì thêm dòng mới trong tab Chốt ngày, dòng cuối của ngày là dòng đang dùng.
