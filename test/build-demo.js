@@ -19,6 +19,6 @@ ${r('mau.js')}
 <div id="thu" style="position:sticky;top:0;z-index:50;height:33px;line-height:33px;background:#2c2c2e;color:#fff;text-align:center;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden">Dùng thử với số liệu mẫu, mã PIN 123456</div>`;
 const meta = '<title>Naia POS dùng thử</title>\n<meta name="claude:search" content="Bản dùng thử app bán hàng (POS) cho quán cafe: chọn món, ghi chú, thu tiền, xem bill báo cáo ngày và chốt ca. Giao diện điện thoại tiếng Việt, màu đỏ. Dữ liệu chỉ là thử, mất khi tải lại trang.">';
 const html = r('../src/Index.html').replace('<title>Naia POS</title>', () => meta).replace('<body>', () => '<body>\n' + shim)
-  .replaceAll('naia_', 'naiademo_');
+  .replaceAll('naiapos_', 'naiademo_');
 fs.mkdirSync(path.join(__dirname, '../demo'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, '../demo/index.html'), html);

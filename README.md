@@ -4,6 +4,7 @@ App bán hàng tạm cho Naia Cafe, dùng đến khi chuyển sang KiotViet. Ch�
 
 - `src/Code.gs`, `src/Index.html`: hai file dán vào Apps Script.
 - `test/server.test.js`: kiểm tra phần tính tiền, đơn, khoản chi, chốt ngày, hàng đợi in. Chạy: `node --test test/server.test.js`
+- `docs/`: bản mở bằng GitHub Pages, tạo bằng `node test/build-web.js` từ `src/Index.html`; link `/exec` điền ở `docs/config.js`.
 - `test/build-demo.js`: tạo bản dùng thử ở `demo/`. `test/build-setup.js`: tạo trang hướng dẫn cài đặt ở `setup/`.
 
 Giá luôn lấy từ tab Menu. Đơn bị hủy vẫn được giữ lại, không xóa.

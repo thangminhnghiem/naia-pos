@@ -148,6 +148,14 @@ function doGet() {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
+/** App mở từ GitHub gọi vào đây, nội dung là JSON {token, action, p}. */
+function doPost(e) {
+  let b = {};
+  try { b = JSON.parse(e.postData.contents) || {}; } catch (x) { /* nội dung hỏng thì api báo cần PIN */ }
+  return ContentService.createTextOutput(JSON.stringify(api(b.token, String(b.action || ''), b.p)))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
 /** Mọi thao tác từ app đi qua đây. Trả về {ok, data} hoặc {ok:false, code, msg}. */
 function api(token, action, p) {
   try {

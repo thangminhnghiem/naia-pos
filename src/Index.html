@@ -183,8 +183,8 @@ const uid = () => Date.now().toString(36) + '-' + Math.random().toString(36).sli
 const khongDau = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 const ngayVN = d => d.split('-').reverse().join('/');
 const nho = {
-  get(k) { try { return localStorage.getItem('naia_' + k); } catch (e) { return null; } },
-  set(k, v) { try { v == null ? localStorage.removeItem('naia_' + k) : localStorage.setItem('naia_' + k, v); } catch (e) { /* trình duyệt chặn lưu */ } }
+  get(k) { try { return localStorage.getItem('naiapos_' + k); } catch (e) { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem('naiapos_' + k) : localStorage.setItem('naiapos_' + k, v); } catch (e) { /* trình duyệt chặn lưu */ } }
 };
 /* Bản nháp giữ trên máy, để lỡ tay thoát hoặc trình duyệt tự tải lại thì không mất phần đang nhập. */
 function docNhap(k) { try { return JSON.parse(nho.get(k)); } catch (e) { return null; } }
@@ -230,7 +230,19 @@ let E = docNhap('chi') || {};  // khoản chi đang nhập
 let dirty = false, group = '', find = '', rep = null, busy = false;
 
 /* ---------- Gọi máy chủ ---------- */
+// Mở từ GitHub thì gọi link /exec trong config.js, mở thẳng từ Google thì dùng google.script.run.
+const API = window.NAIA_POS_API;
+async function goiMang(action, p) {
+  let r;
+  try {
+    // text/plain để trình duyệt không hỏi trước (preflight), vì Apps Script không trả lời được.
+    r = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, action, p: p || {} }) })).json();
+  } catch (e) { throw new Error('Không gọi được máy chủ. Kiểm tra mạng rồi bấm lại.'); }
+  if (r.ok) return r.data;
+  throw Object.assign(new Error(r.msg), { code: r.code });
+}
 function call(action, p) {
+  if (API) return goiMang(action, p);
   return new Promise((ok, fail) => {
     google.script.run
       .withSuccessHandler(r => {
