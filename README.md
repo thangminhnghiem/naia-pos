@@ -13,7 +13,7 @@ Giá luôn lấy từ tab Menu. Đơn bị hủy vẫn được giữ lại, kh�
 
 Trang hướng dẫn từng bước: chạy `NAIA_RETREAT=<thư mục naia-retreat> SHEET_URL="<link Google Sheet>" node test/build-setup.js`, mở `setup/index.html`. Khi sửa code, dán đè hai file trong `src/`, chạy lại `caiDat`, rồi Deploy bản mới (link cũ giữ nguyên).
 
-Không đưa link Google Sheet, link `/exec`, mã PIN hay dữ liệu bán hàng vào repo.
+Repo công khai: không đưa link Google Sheet, mã PIN, số tài khoản hay dữ liệu bán hàng vào repo. Riêng link `/exec` nằm ở `docs/config.js` vì app cần để chạy, mọi thao tác vẫn phải có mã PIN.
 
 ## Giao diện
 
