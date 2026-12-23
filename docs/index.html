@@ -454,7 +454,7 @@ function chotHtml() {
   if (!c) return `<div style="margin-top:14px">${nut(rep.day === rep.today ? 'Chốt ngày hôm nay' : 'Chốt ngày ' + ngayVN(rep.day))}</div>`;
   return `<div class="card" style="margin-top:14px"><div class="row"><b class="chot">${ic('check')}Đã chốt lúc ${gioChot(c)}</b>${rep.closeStale || c.counted == null ? '' : `<b class="${c.diff ? 'lech' : ''}">${lechChu(c.diff)}</b>`}</div>
     ${rep.closeStale ? '<div class="warn">Có đơn hoặc khoản chi thay đổi sau khi chốt. Hãy chốt lại để phiếu đúng số liệu.</div>' : `<p class="note">Tiền mặt phải có ${vnd(c.due)}${c.counted == null ? ', chưa đếm két' : ', đếm được ' + vnd(c.counted)}. Cất đi ${vnd(c.out)}${c.receiver ? ', đưa cho ' + esc(c.receiver) : ''}, để lại cho ca sau ${vnd(c.left)}${c.note ? '. Ghi chú: ' + esc(c.note) : ''}</p>`}
-    <div class="btns" style="margin-top:12px">${rep.closeStale ? nut('Chốt lại') : `<button data-a="chot">Chốt lại</button><button class="pri" data-a="inChot">${ic('print')}Phiếu chốt</button>`}</div></div>`;
+    <div class="btns" style="margin-top:12px">${rep.closeStale ? nut('Chốt lại') : `<button data-a="chot">Chốt lại</button><button class="pri" data-a="inChot">${ic('print')}In phiếu chốt</button>`}</div></div>`;
 }
 function setV() {
   return head('Thiết bị') + `<div class="wrap"><div class="two-col"><div style="margin-bottom:24px"><h2 style="margin-top:4px">Sửa menu, giá, loại chi</h2><p>Mở Google Sheet của Naia, sửa ở tab Menu hoặc Cài đặt, rồi bấm Tải lại ở góc trên bên phải. Món tạm hết thì bỏ dấu tích ở cột Đang bán.</p>
@@ -728,8 +728,15 @@ function chotDlg(cu) {
       if (e.code === 'DOI') { rep = await call('report', { day: rep.day }); draw(); chotDlg(p); } // giữ số đã nhập, chỉ cập nhật thu chi
       throw e;
     }
-    rep = await call('report', { day: rep.day }); closeDlg(); draw(); toast('Đã chốt ngày ' + ngayVN(rep.day));
+    rep = await call('report', { day: rep.day }); closeDlg(); draw(); chotXongDlg();
   });
+}
+/** Chốt xong thì hỏi in ngay, vì lúc này nhân viên đang cần phiếu để kẹp với tiền. */
+function chotXongDlg() {
+  const c = rep.close;
+  dlg(`<div class="done"><div class="o1">${ic('check')}</div><h2>Đã chốt ngày ${ngayVN(rep.day)}</h2>
+    <p class="note">${c.counted == null ? 'Chưa đếm két' : 'Két ' + lechChu(c.diff).toLowerCase()} · Để lại ${vnd(c.left)}${c.out > 0 ? `<br>Cất đi ${vnd(c.out)}, đưa cho ${esc(c.receiver)}` : ''}</p></div>
+    <div class="btns"><button data-a="close">Xong</button><button class="pri" data-a="inChot">${ic('print')}In phiếu chốt</button></div>`);
 }
 function customDlg() {
   dlg(`<h2>Món không có trong menu</h2><label for="cn">Tên món</label><input id="cn" maxlength="80"><label for="cp">Giá (đồng)</label><input id="cp" inputmode="numeric" placeholder="Ví dụ: 50.000…">
