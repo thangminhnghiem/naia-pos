@@ -4,6 +4,9 @@ const r = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const js = s => JSON.stringify(s).replace(/</g, '\\u003c');
 // Link Google Sheet lấy từ biến SHEET_URL khi chạy, không ghi vào repo.
 const SHEET = process.env.SHEET_URL || 'https://docs.google.com/spreadsheets';
+// Phần 5 chép code từ naia-retreat (NAIA_RETREAT=<thư mục>).
+const R = process.env.NAIA_RETREAT; if (!R) throw new Error('Thiếu NAIA_RETREAT');
+const nr = f => fs.readFileSync(path.join(R, 'apps_script', f), 'utf8');
 const html = `<!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>Cài đặt Naia POS</title>
 <meta name="claude:search" content="Hướng dẫn cài app bán hàng tạm Naia POS lên Google Sheet và Google Apps Script cho người không biết code. Từng bước đánh số, có nút chép code, ô đánh dấu đã làm, phần cài máy in bill và phần xử lý lỗi thường gặp.">
@@ -36,7 +39,7 @@ textarea{width:100%;height:140px;margin-top:8px;font:13px monospace}
 </main>
 <script>
 {
-const CODE = { gs: ${js(r('../src/Code.gs'))}, html: ${js(r('../src/Index.html'))} };
+const CODE = { gs: ${js(r('../src/Code.gs'))}, html: ${js(r('../src/Index.html'))}, ql: ${js(nr('Code.gs'))}, fnb: ${js(nr('Fnb.gs'))} };
 const nut = (k, t) => '<button data-copy="' + k + '">' + t + '</button><div data-out="' + k + '"></div>';
 const P = [
 ['Phần 1. Mở Google Sheet và dán code', [
@@ -70,7 +73,16 @@ const P = [
  '<p>Dùng phần này thay cho 4A nếu quầy có máy POS chạy Android. Trên máy POS, mở <b>Play Store</b>, cài app <a href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" target="_blank" rel="noopener">RawBT print service</a>. App này chuyển bill từ trang web sang máy in. Bản miễn phí in thêm một dòng thông báo của RawBT trên bill.</p>',
  '<p>Cắm máy in USB vào máy POS. Mở RawBT, chọn kiểu kết nối <b>USB</b> và đúng máy in, rồi in thử ngay trong RawBT. In thử ra giấy rồi mới làm tiếp. Máy in gắn sẵn trong POS thì tùy hãng, có máy RawBT không nhận.</p>',
  '<p>Trên máy POS, mở link app bằng <b>Chrome</b>, nhập PIN, vào mục <b>Thiết bị</b>. Ở ô <b>Máy này có máy in bill không?</b> chọn <b>Có, đây là máy POS Android</b>. Bấm <b>In thử</b>, rồi chạm nút <b>In</b> màu cam hiện ra.</p>',
- '<p>Để app mở trên màn hình POS và đặt máy không tự tắt màn hình. Khi iPhone bấm <b>In bill</b> hoặc <b>Báo bếp</b>, nút màu cam hiện trên POS sau khoảng 5 giây. Chạm vào đó thì giấy ra.</p>']]
+ '<p>Để app mở trên màn hình POS và đặt máy không tự tắt màn hình. Khi iPhone bấm <b>In bill</b> hoặc <b>Báo bếp</b>, nút màu cam hiện trên POS sau khoảng 5 giây. Chạm vào đó thì giấy ra.</p>']],
+['Phần 5. Nối báo cáo sang app Quản lý cho Hương', [
+ '<p>Làm sau khi xong Phần 3. Mở file Google Sheet <b>Retreat</b> (file của app Quản lý, <b>không phải</b> file Naia F&amp;B) → <b>Extensions</b> (Tiện ích mở rộng) → <b>Apps Script</b>. Tài khoản dùng ở đây phải mở được cả file Naia F&amp;B.</p>',
+ '<p>Mở file <code>Code.gs</code>, xóa hết (Ctrl+A, Delete) rồi chép và dán bản mới.</p>' + nut('ql', 'Chép code 3 (Code.gs của app Quản lý)'),
+ '<p>Cạnh chữ <b>Files</b> (Tệp) bấm dấu <b>+</b> → <b>Script</b> (Tập lệnh) → gõ tên <code>Fnb</code>. Xóa hết code mẫu trong đó, chép và dán code 4.</p>' + nut('fnb', 'Chép code 4 (Fnb.gs)'),
+ '<p>Trong file Fnb, tìm dòng <code>const FNB_ID_MOI = \'\';</code>. Dán link file Naia F&amp;B vào giữa hai dấu nháy, rồi nhấn <b>Ctrl+S</b>.</p><p>Link để dán: <code>${SHEET}</code></p>',
+ '<p>Ở ô chọn hàm phía trên, chọn <code>datFileFnb</code> → bấm <b>Run</b> (Chạy). Nhật ký hiện <b>Đã nối file …</b> là được. Nếu báo chưa có tab Đơn hàng thì làm Phần 2 trước.</p>',
+ '<p>Xóa link vừa dán, để dòng đó trở lại như cũ, nhấn <b>Ctrl+S</b>. App đã nhớ file rồi.</p>',
+ '<p>Bấm <b>Deploy</b> → <b>Manage deployments</b> → hình bút chì → mục <b>Version</b> chọn <b>New version</b> → <b>Deploy</b>. Link và các mã PIN cũ giữ nguyên.</p>',
+ '<p>Nhắn “xong Phần 5” trong đoạn chat của project để tôi bật nút F&amp;B trong app Quản lý.</p>']]
 ];
 const F = [
 ['Muốn đổi giá, thêm món, báo hết món', 'Sửa thẳng ở tab Menu trong Google Sheet, rồi bấm Tải lại trong app. Món tạm hết thì bỏ tích ở cột Đang bán. Món mới thì gõ thêm một dòng ở cuối.'],
