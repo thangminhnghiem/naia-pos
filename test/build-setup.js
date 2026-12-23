@@ -40,6 +40,7 @@ textarea{width:100%;height:140px;margin-top:8px;font:13px monospace}
 <script>
 {
 const CODE = { gs: ${js(r('../src/Code.gs'))}, html: ${js(r('../src/Index.html'))}, ql: ${js(nr('Code.gs'))}, fnb: ${js(nr('Fnb.gs'))} };
+CODE.gs2 = CODE.gs;
 const nut = (k, t) => '<button data-copy="' + k + '">' + t + '</button><div data-out="' + k + '"></div>';
 const P = [
 ['Phần 1. Mở Google Sheet và dán code', [
@@ -82,7 +83,14 @@ const P = [
  '<p>Ở ô chọn hàm phía trên, chọn <code>datFileFnb</code> → bấm <b>Run</b> (Chạy). Nhật ký hiện <b>Đã nối file …</b> là được. Nếu báo chưa có tab Đơn hàng thì làm Phần 2 trước.</p>',
  '<p>Xóa link vừa dán, để dòng đó trở lại như cũ, nhấn <b>Ctrl+S</b>. App đã nhớ file rồi.</p>',
  '<p>Bấm <b>Deploy</b> → <b>Manage deployments</b> → hình bút chì → mục <b>Version</b> chọn <b>New version</b> → <b>Deploy</b>. Link và các mã PIN cũ giữ nguyên.</p>',
- '<p>Nhắn “xong Phần 5” trong đoạn chat của project để tôi bật nút F&amp;B trong app Quản lý.</p>']]
+ '<p>Nhắn “xong Phần 5” trong đoạn chat của project để tôi bật nút F&amp;B trong app Quản lý.</p>']],
+['Phần 6. Mở app bằng link GitHub', [
+ '<p>Mở Google Sheet <a href="${SHEET}" target="_blank" rel="noopener">Naia F&amp;B</a> → <b>Extensions</b> → <b>Apps Script</b>. Mở file <code>Code.gs</code>, xóa hết (Ctrl+A, Delete), chép và dán bản mới, nhấn <b>Ctrl+S</b>.</p>' + nut('gs2', 'Chép code 1 bản mới (Code.gs)'),
+ '<p>Bấm <b>Deploy</b> → <b>Manage deployments</b> → hình bút chì → mục <b>Version</b> chọn <b>New version</b> → <b>Deploy</b>. Đơn hàng, menu và mã PIN giữ nguyên.</p>',
+ '<p>Chép <b>Web app URL</b> (link kết thúc bằng <code>/exec</code>) và gửi vào đoạn chat của project. Đừng gửi mã PIN.</p>',
+ '<p>Mở <a href="https://github.com/thangminhnghiem/naia-pos/settings" target="_blank" rel="noopener">cài đặt repo naia-pos</a>, kéo xuống cuối trang tới khung <b>Danger Zone</b> → <b>Change visibility</b> → <b>Change to public</b>, rồi bấm xác nhận theo các câu hỏi của GitHub.</p>',
+ '<p>Mở <a href="https://github.com/thangminhnghiem/naia-pos/settings/pages" target="_blank" rel="noopener">mục Pages</a>. Ở <b>Source</b> chọn <b>Deploy from a branch</b>. Ở <b>Branch</b> chọn <b>main</b>, ô bên cạnh chọn <b>/docs</b>, rồi bấm <b>Save</b>.</p>',
+ '<p>Đợi tôi báo đã nối xong, rồi mở <a href="https://thangminhnghiem.github.io/naia-pos/" target="_blank" rel="noopener">thangminhnghiem.github.io/naia-pos</a> trên điện thoại và nhập mã PIN. iPhone dùng Safari: <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>. Máy POS dùng Chrome: dấu ba chấm → <b>Thêm vào màn hình chính</b>.</p>']]
 ];
 const F = [
 ['Muốn đổi giá, thêm món, báo hết món', 'Sửa thẳng ở tab Menu trong Google Sheet, rồi bấm Tải lại trong app. Món tạm hết thì bỏ tích ở cột Đang bán. Món mới thì gõ thêm một dòng ở cuối.'],
