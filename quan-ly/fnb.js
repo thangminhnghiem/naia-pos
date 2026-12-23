@@ -121,7 +121,7 @@
   function html() {
     if (!ngay) ngay = homNay();
     const nay = khoang()[1] >= homNay(), Ten = TEN[ky][0].toUpperCase() + TEN[ky].slice(1);
-    return '<div class="fb-xem' + (dang && dl ? ' dang' : '') + '" aria-busy="' + dang + '"><div class="phan-doan fb-ky" role="group" aria-label="Xem theo">' +
+    return '<div class="fb-xem' + (dang && dl ? ' dang' : '') + '" aria-busy="' + dang + '"><div class="fb-ky" role="group" aria-label="Xem theo">' +
       KY.map(([v, t]) => '<button type="button" data-fb-ky="' + v + '" aria-pressed="' + (v === ky) + '"' + (v === ky ? ' class="chon"' : '') + '>' + t + '</button>').join('') + '</div>' +
       '<div class="dau-thang"><button type="button" class="nut-nho" data-fb-di="-1" aria-label="' + Ten + ' trước">‹</button><h2 aria-live="polite">' + tieuDe() + '</h2>' +
       '<button type="button" class="nut-nho" data-fb-di="1" aria-label="' + Ten + ' sau"' + (nay ? ' disabled' : '') + '>›</button></div>' +

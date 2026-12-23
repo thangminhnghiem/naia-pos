@@ -1,5 +1,10 @@
 /* Báo cáo F&B (chế độ Hương). Dùng lại khung bc-* của style.css, chỉ thêm phần tiền. */
-.fb-ky { margin-bottom: 16px !important; }
+/* Cấp hai dưới Retreat | Mini-retreat | F&B: viên nhỏ, không có khay nền, để không lẫn với thanh chọn loại báo cáo. */
+.fb-ky { display: flex; justify-content: center; gap: 4px; margin: -4px 0 8px; }
+.fb-ky button { position: relative; min-width: 72px; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--mo); font-size: 14px; font-weight: 550; isolation: isolate; }
+.fb-ky button::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; border-radius: 999px; }
+.fb-ky button.chon { color: var(--chinh); font-weight: 700; }
+.fb-ky button.chon::before { background: color-mix(in srgb, var(--chinh) 16%, transparent); }
 .fb-tien { font-size: clamp(30px, 10.6vw, 44px); white-space: nowrap; }
 .fb-vua { font-size: clamp(17px, 5.4vw, 22px); white-space: nowrap; }
 .fb-tien.am, .fb-vua.am { color: var(--gap); }
