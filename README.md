@@ -10,7 +10,7 @@ Giá luôn lấy từ tab Menu. Đơn bị hủy vẫn được giữ lại, kh�
 
 ## Cài đặt và cập nhật
 
-Trang hướng dẫn từng bước: chạy `SHEET_URL="<link Google Sheet>" node test/build-setup.js`, mở `setup/index.html`. Khi sửa code, dán đè hai file trong `src/`, chạy lại `caiDat`, rồi Deploy bản mới (link cũ giữ nguyên).
+Trang hướng dẫn từng bước: chạy `NAIA_RETREAT=<thư mục naia-retreat> SHEET_URL="<link Google Sheet>" node test/build-setup.js`, mở `setup/index.html`. Khi sửa code, dán đè hai file trong `src/`, chạy lại `caiDat`, rồi Deploy bản mới (link cũ giữ nguyên).
 
 Không đưa link Google Sheet, link `/exec`, mã PIN hay dữ liệu bán hàng vào repo.
 
