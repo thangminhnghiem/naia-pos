@@ -77,7 +77,7 @@ const P = [
  '<p>Để app mở trên màn hình POS và đặt máy không tự tắt màn hình. Khi iPhone bấm <b>In bill</b> hoặc <b>Báo bếp</b>, nút màu cam hiện trên POS sau khoảng 5 giây. Chạm vào đó thì giấy ra.</p>']],
 ['Phần 5. Nối báo cáo sang app Quản lý cho Hương', [
  '<p>Làm sau khi xong Phần 3. Mở file Google Sheet <b>Retreat</b> (file của app Quản lý, <b>không phải</b> file Naia F&amp;B) → <b>Extensions</b> (Tiện ích mở rộng) → <b>Apps Script</b>. Tài khoản dùng ở đây phải mở được cả file Naia F&amp;B.</p>',
- '<p>Mở file <code>Code.gs</code>, xóa hết (Ctrl+A, Delete) rồi chép và dán bản mới.</p>' + nut('ql', 'Chép code 3 (Code.gs của app Quản lý)'),
+ '<p>Mở file <code>Code.gs</code>, xóa hết (Ctrl+A, Delete) rồi chép và dán bản mới. Bản này đã có cả phần <b>Giữ phòng</b> làm ngày 23/12.</p>' + nut('ql', 'Chép code 3 (Code.gs của app Quản lý)'),
  '<p>Cạnh chữ <b>Files</b> (Tệp) bấm dấu <b>+</b> → <b>Script</b> (Tập lệnh) → gõ tên <code>Fnb</code>. Xóa hết code mẫu trong đó, chép và dán code 4.</p>' + nut('fnb', 'Chép code 4 (Fnb.gs)'),
  '<p>Trong file Fnb, tìm dòng <code>const FNB_ID_MOI = &#39;&#39;;</code>. Dán link file Naia F&amp;B vào giữa hai dấu nháy, rồi nhấn <b>Ctrl+S</b>.</p><p>Link để dán: <code>${SHEET}</code></p>',
  '<p>Ở ô chọn hàm phía trên, chọn <code>datFileFnb</code> → bấm <b>Run</b> (Chạy). Nhật ký hiện <b>Đã nối file …</b> là được. Nếu báo chưa có tab Đơn hàng thì làm Phần 2 trước.</p>',
