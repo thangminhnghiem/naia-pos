@@ -385,7 +385,7 @@ function bepCua(o) {
 }
 function tablesV() {
   const card = o => {
-    const bep = o.items.reduce((s, i) => s + i.qty - i.sent, 0);
+    const bep = o.items.filter(canBep).reduce((s, i) => s + i.qty - i.sent, 0);
     return `<button class="tb" data-a="open" data-id="${esc(o.id)}"><span class="row"><b>${esc(o.label || soDon(o))}</b><b class="num">${vnd(o.total)}</b></span>
       <span class="mon">${esc(o.items.map(i => i.qty + ' ' + i.name).join(', '))}</span>
       <span class="row"><span>${o.label ? soDon(o) + ' · ' : ''}${daNgoi(o)}</span>${bep ? `<span class="bep">${bep} món chưa báo bếp</span>` : bepCua(o)}</span></button>`;
@@ -400,6 +400,9 @@ function tablesV() {
     ${S.open.length ? `<div class="grid mo">${S.open.map(card).join('')}</div>` : `<div class="card">${empty('cup', 'Không có đơn nào đang chờ', 'Khách trả sau thì bấm Lưu đơn, đơn sẽ nằm ở đây đến khi thu tiền.')}</div>`}
   </div>` + nav();
 }
+/** Món do quầy bar làm thì không gửi sang bếp. */
+const laBar = i => (S.bar || []).includes(String(i.group || (S.menu.find(m => m.id === i.id) || {}).group || '').trim().toLowerCase());
+const canBep = i => i.qty > i.sent && !laBar(i);
 const total = () => D.items.reduce((s, i) => s + i.qty * i.price, 0);
 const count = () => D.items.reduce((s, i) => s + i.qty, 0);
 const laNuoc = g => /coffee|matcha|tea|smoothie|juice|drink|kombucha|uống|cà phê|trà|nước|sinh tố/i.test(g);
@@ -430,13 +433,13 @@ function cartHtml() {
     ${D.items.map((i, n) => `<div class="line"><div class="row"><b>${esc(i.name)}</b><b class="num">${vnd(i.qty * i.price)}</b></div>
       <div class="row"><button class="nt ${i.note ? 'has' : ''}" data-a="note" data-n="${n}">${ic('note')}${i.note ? esc(i.note) : 'Thêm ghi chú'}</button>
       <div class="qty"><button data-a="dec" data-n="${n}" aria-label="Bớt 1 ${esc(i.name)}">${ic('minus')}</button><b>${i.qty}</b><button data-a="inc" data-n="${n}" aria-label="Thêm 1 ${esc(i.name)}">${ic('plus')}</button></div></div>
-      ${i.sent ? `<span class="tag">${ic('check')}Đã báo bếp ${i.sent}/${i.qty}</span>` : ''}</div>`).join('') || empty('cup', 'Đơn chưa có món', 'Chạm vào món trong menu để thêm.')}
+      ${i.sent ? `<span class="tag">${ic('check')}Đã báo bếp ${i.sent}/${i.qty}</span>` : laBar(i) ? '<span class="note">Quầy bar làm</span>' : ''}</div>`).join('') || empty('cup', 'Đơn chưa có món', 'Chạm vào món trong menu để thêm.')}
     ${D.no ? `<p class="note">Mã đơn <b class="num">${esc(D.no)}</b>, mở lúc ${luc(D.openedAt)}</p>` : ''}
     ${D.items.length ? `<div class="row sum"><span class="h">Tổng · ${count()} món</span><span class="tot num">${vnd(total())}</span></div>` : ''}`;
 }
 function cartBar() {
   const co = D.items.length ? '' : 'disabled';
-  return `<div class="bar"><button data-a="save" ${co}>Lưu đơn</button><button data-a="kitchen" ${D.items.some(i => i.qty > i.sent) ? '' : 'disabled'}>${ic('bell')}Báo bếp</button>
+  return `<div class="bar"><button data-a="save" ${co}>Lưu đơn</button><button data-a="kitchen" ${D.items.some(canBep) ? '' : 'disabled'}>${ic('bell')}Báo bếp</button>
     <button class="pri big w" data-a="payDlg" ${co}>Thu tiền ${vnd(total())}</button></div>`;
 }
 function dayBar(id) {

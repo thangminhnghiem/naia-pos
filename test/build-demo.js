@@ -14,7 +14,7 @@ ${r('mau.js')}
   // Vài order mẫu để màn hình bếp có sẵn việc. Chạy sau khi có mã đăng nhập.
   const tk = app.api('', 'login', { pin: '123456' }).data.token, k = (id, label, items) => app.api(tk, 'kitchen', { id, ver: 0, label, items: items.map(([m, qty, note], i) => ({ key: 'b' + i, id: m, qty, note: note || '' })) });
   if (!/[?#]trong/.test(location.href)) {
-    k('mau-bep-0001', 'áo xanh', [['M001', 2], ['M019', 1, 'Oat milk, ít đường']]);
+    k('mau-bep-0001', 'áo xanh', [['M001', 2], ['M014', 1, 'Ít đường'], ['M019', 1, 'Oat milk']]);
     k('mau-bep-0002', '', [['M011', 1, 'Không hành'], ['M009', 1], ['M032', 2]]);
     const d = g.sheets['Bếp'].d, luc = m => new Date(Date.now() + 7 * 3600e3 - m * 6e4).toISOString().slice(0, 19).replace('T', ' ');
     if (luc(17).slice(0, 10) === d[1][2]) { d[1][3] = luc(17); d[1][6] = 'Đang làm'; d[1][7] = luc(16); d[2][3] = luc(1); }

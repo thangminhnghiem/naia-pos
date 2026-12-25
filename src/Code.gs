@@ -84,6 +84,7 @@ const CAI_DAT_MAU = [
   ['Ngân hàng', '', 'Để hiện QR khi khách chuyển khoản. Ghi tên ngắn, ví dụ: Vietcombank, MB, BIDV, Techcombank'],
   ['Số tài khoản', '', 'Tài khoản nhận tiền chuyển khoản. Ghi xong hãy quét thử và chuyển một số tiền nhỏ'],
   ['Chủ tài khoản', '', 'Hiện dưới QR để khách đối chiếu trước khi chuyển'],
+  ['Nhóm quầy bar làm', 'Coffee, Matcha, Tea, Juice, Other drinks', 'Món thuộc các nhóm này không gửi sang bếp. Tên nhóm giống cột Nhóm trong tab Menu, cách nhau bằng dấu phẩy'],
   ['Khổ giấy', '80', 'Khổ giấy máy in bill, tính bằng mm: 80 hoặc 58']
 ];
 
@@ -229,6 +230,7 @@ function khoiDong_() {
     menu: m.items.filter(function (i) { return i.on; }),
     menuErrors: m.errors,
     spendTypes: tach(cd['Loại chi'] || CAI_DAT_MAU.filter(function (r) { return r[0] === 'Loại chi'; })[0][1]),
+    bar: nhomBar_(cd),
     quickNotes: tach(cd['Ghi chú nhanh']),
     shop: {
       name: cd['Tên quán'] || 'Naia', address: cd['Địa chỉ'] || '', phone: cd['Điện thoại'] || '',
@@ -396,7 +398,7 @@ function luuDon_(p) {
 function baoBep_(p) {
   const o = apDung_(p);
   const moi = monMoi_(o);
-  if (!moi.length) throw loi_('TRONG', 'Tất cả món trong đơn đã báo bếp rồi.');
+  if (!moi.length) throw loi_('TRONG', 'Đơn này không có món nào cần báo bếp.');
   ghiDon_(o);
   guiBep_(o, moi);
   const job = { type: 'kitchen', no: o.no, label: o.label, time: bayGio_(), items: moi };
@@ -457,11 +459,18 @@ function huyDon_(p) {
 
 /* ---------- Màn hình bếp ---------- */
 
-/** Lấy các món chưa báo bếp và đánh dấu là đã báo. */
+/** Các nhóm món do quầy bar làm, viết thường. Nhóm không có tên ở đây đều gửi bếp, để món mới không bị sót. */
+function nhomBar_(cd) {
+  const k = 'Nhóm quầy bar làm';
+  return String(k in cd ? cd[k] : CAI_DAT_MAU.filter(function (r) { return r[0] === k; })[0][1])
+    .split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(String);
+}
+
+/** Lấy các món bếp làm mà chưa báo, và đánh dấu là đã báo. */
 function monMoi_(o) {
-  const moi = [];
+  const moi = [], bar = nhomBar_(docCaiDat_());
   o.items.forEach(function (i) {
-    if (i.qty > i.sent) {
+    if (i.qty > i.sent && bar.indexOf(String(i.group).trim().toLowerCase()) < 0) {
       moi.push({ name: i.name, qty: i.qty - i.sent, note: i.note });
       i.sent = i.qty;
     }

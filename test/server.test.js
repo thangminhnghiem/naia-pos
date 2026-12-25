@@ -36,15 +36,15 @@ test('khách trả sau: mở, thêm món, báo bếp chỉ in món mới, thanh 
   assert.equal(o.total, 200000);
   let k = call('kitchen', { id: ID, ver: 1, label: 'áo xanh', items: [mon('M001', 2)] }).data;
   assert.deepEqual(k.job.items.map(i => i.qty), [2]);
-  k = call('kitchen', { id: ID, ver: 2, label: 'áo xanh', items: [mon('M001', 3, { sent: 2 }), mon('M018')] }).data;
-  assert.deepEqual(k.job.items.map(i => [i.name, i.qty]), [['Pancakes', 1], ['Vietnamese Milk Coffee', 1]]);
-  assert.equal(call('kitchen', { id: ID, ver: 3, label: 'áo xanh', items: [mon('M001', 3, { sent: 3 }), mon('M018', 1, { sent: 1 })] }).code, 'TRONG');
-  const pay = { id: ID, ver: 3, label: 'áo xanh', items: [mon('M001', 3), mon('M018')], method: 'Tiền mặt', received: 400000, total: 375000 };
+  k = call('kitchen', { id: ID, ver: 2, label: 'áo xanh', items: [mon('M001', 3, { sent: 2 }), mon('M030')] }).data;
+  assert.deepEqual(k.job.items.map(i => [i.name, i.qty]), [['Pancakes', 1], ['Mixed Smoothie', 1]]);
+  assert.equal(call('kitchen', { id: ID, ver: 3, label: 'áo xanh', items: [mon('M001', 3, { sent: 3 }), mon('M030', 1, { sent: 1 })] }).code, 'TRONG');
+  const pay = { id: ID, ver: 3, label: 'áo xanh', items: [mon('M001', 3), mon('M030')], method: 'Tiền mặt', received: 400000, total: 390000 };
   assert.equal(call('pay', { ...pay, received: 300000 }).code, 'SAI');
   assert.equal(call('pay', pay).data.order.status, 'Đã thanh toán');
   assert.equal(call('pay', pay).data.already, true);
   assert.equal(g.sheets['Chi tiết món'].getLastRow(), 3);
-  assert.equal(g.sheets['Doanh thu ngày'].d[1][2], 375000);
+  assert.equal(g.sheets['Doanh thu ngày'].d[1][2], 390000);
   assert.equal(call('boot').data.open.length, 0);
 });
 test('hai máy sửa cùng đơn thì báo, không ghi đè; ghi chú khách được trùng hoặc trống', () => {
@@ -275,7 +275,7 @@ test('màn hình bếp: nhận món từ báo bếp và thu tiền ngay, nhận,
   assert.equal(call('boot').data.kitchen, 'on');
   const k = call('kitchen', { id: ID, ver: 0, label: 'áo xanh', items: [mon('M001', 2, { note: 'ít đường' })] }).data;
   assert.equal(k.kitchen, 'on'); assert.equal(k.queued, false); assert.ok(!('doi' in k.order));
-  const p = call('pay', { id: 'don-00000002', ver: 0, items: [mon('M018')], method: 'Thẻ', total: 75000 }).data;
+  const p = call('pay', { id: 'don-00000002', ver: 0, items: [mon('M030')], method: 'Thẻ', total: 90000 }).data;
   assert.equal(p.sent, 1);
   let t = call('bep').data.tickets;
   assert.deepEqual(t.map(x => [x.no.slice(-3), x.label, x.status, x.items[0].qty, x.items[0].note]), [['001', 'áo xanh', 'Mới', 2, 'ít đường'], ['002', '', 'Mới', 1, '']]);
@@ -294,20 +294,35 @@ test('màn hình bếp: nhận món từ báo bếp và thu tiền ngay, nhận,
 });
 test('màn hình bếp: bớt món, đổi ghi chú, hủy đơn sau khi đã báo thì bếp được báo', () => {
   const { call } = moi();
-  call('kitchen', { id: ID, ver: 0, items: [mon('M001', 3), mon('M018', 1, { note: 'Hot' })] });
-  call('save', { id: ID, ver: 1, items: [mon('M001', 2, { sent: 2 }), mon('M018', 1, { note: 'Iced', sent: 1 }), mon('M002')] });
+  call('kitchen', { id: ID, ver: 0, items: [mon('M001', 3), mon('M030', 1, { note: 'Hot' })] });
+  call('save', { id: ID, ver: 1, items: [mon('M001', 2, { sent: 2 }), mon('M030', 1, { note: 'Iced', sent: 1 }), mon('M002')] });
   let t = call('bep').data.tickets;
-  assert.deepEqual(t[1].items, [{ kind: 'bo', name: 'Pancakes', qty: 1, note: '' }, { kind: 'ghichu', name: 'Vietnamese Milk Coffee', qty: 1, note: 'Iced' }]);
+  assert.deepEqual(t[1].items, [{ kind: 'bo', name: 'Pancakes', qty: 1, note: '' }, { kind: 'ghichu', name: 'Mixed Smoothie', qty: 1, note: 'Iced' }]);
   // Bớt rồi thêm lại trước khi lưu: bếp không bị báo thừa
-  call('save', { id: ID, ver: 2, items: [mon('M001', 2, { sent: 1 }), mon('M018', 1, { note: 'Iced', sent: 1 }), mon('M002')] });
+  call('save', { id: ID, ver: 2, items: [mon('M001', 2, { sent: 1 }), mon('M030', 1, { note: 'Iced', sent: 1 }), mon('M002')] });
   assert.equal(call('bep').data.tickets.length, 2);
-  call('save', { id: ID, ver: 3, items: [mon('M018', 1, { note: 'Iced', sent: 1 })] });
+  call('save', { id: ID, ver: 3, items: [mon('M030', 1, { note: 'Iced', sent: 1 })] });
   assert.deepEqual(call('bep').data.tickets[2].items, [{ kind: 'bo', name: 'Pancakes', qty: 2, note: '' }]);
   call('bepLam', { id: t[0].id, to: 'xong' });
   call('void', { id: ID, ver: 4, reason: 'Khách đổi ý' });
   t = call('bep').data.tickets; assert.deepEqual(t.map(x => x.status), ['Đã hủy', 'Đã hủy']);
   call('bepLam', { id: t[0].id, to: 'xong' });
   const b = call('bep').data; assert.equal(b.tickets.length, 1); assert.equal(b.done.length, 1);
+});
+test('quầy bar: cà phê, trà, nước ép không gửi bếp; bowl, smoothie, bánh, món ngoài menu thì có; đổi được trong Sheet', () => {
+  const { g, call } = moi();
+  const gui = (n, items) => call('kitchen', { id: 'don-0000001' + n, ver: 0, items });
+  const nhom = Object.fromEntries(call('boot').data.menu.map(m => [m.group, m.id]));
+  const k = gui(0, [...Object.values(nhom).map(id => mon(id)), { key: 'kk', id: 'KHAC', name: 'Cơm chiên', price: 50000, qty: 1 }]).data;
+  assert.deepEqual(k.order.items.filter(i => i.sent).map(i => i.group), ['Breakfast', 'Vegan', 'Seafood', 'Bowls & Yogurt', 'Smoothie', 'Cake', 'Khác']);
+  assert.equal(call('bep').data.tickets[0].items.length, 7);
+  assert.equal(gui(1, [mon('M018')]).code, 'TRONG');
+  assert.equal(call('pay', { id: 'don-00000012', ver: 0, items: [mon('M018')], method: 'Thẻ', total: 75000 }).data.sent, 0);
+  assert.equal(call('bep').data.tickets.length, 1);
+  const d = g.sheets['Cài đặt'].d, r = d.find(x => x[0] === 'Nhóm quầy bar làm');
+  r[1] = ' coffee , CAKE'; assert.deepEqual(gui(3, [mon('M018'), mon(nhom.Cake), mon(nhom.Tea)]).data.order.items.map(i => i.sent), [0, 0, 1]);
+  r[1] = ''; assert.equal(gui(4, [mon('M018')]).ok, true);
+  r[0] = 'x'; assert.equal(gui(5, [mon('M018')]).code, 'TRONG'); // Sheet cũ chưa có dòng này thì dùng nhóm mặc định
 });
 test('đọc giá viết nhiều kiểu', () => {
   const { app } = moi();
