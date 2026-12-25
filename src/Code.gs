@@ -528,12 +528,16 @@ function coBep_() {
 }
 
 function lamBep_(p) {
+  if (p.to === 'nhan') { // bếp đã chạm màn hình, coi như đã thấy mọi order đang báo
+    const ids = [].concat(p.ids || []), luc = bayGio_();
+    docBep_().forEach(function (t) { if (t.status === B_MOI && ids.indexOf(t.id) >= 0) ghiBep_(t.row, B_LAM, luc, ''); });
+    return {};
+  }
   const t = docBep_().filter(function (x) { return x.id === p.id; })[0];
   if (!t) throw loi_('KHONGCO', 'Không tìm thấy phiếu bếp này.');
   const nay = bayGio_();
-  if (p.to === 'nhan') { if (t.status === B_MOI) ghiBep_(t.row, B_LAM, nay, ''); }
   // Đơn bị hủy thì giữ trạng thái hủy, chỉ ghi là bếp đã biết.
-  else if (p.to === 'xong') { if (!t.doneAt) ghiBep_(t.row, t.status === DA_HUY ? DA_HUY : B_XONG, t.seenAt || nay, nay); }
+  if (p.to === 'xong') { if (!t.doneAt) ghiBep_(t.row, t.status === DA_HUY ? DA_HUY : B_XONG, t.seenAt || nay, nay); }
   else if (p.to === 'lai') { if (t.status === B_XONG) ghiBep_(t.row, B_LAM, t.seenAt, ''); }
   else throw loi_('SAI', 'Thao tác không hợp lệ.');
   return {};

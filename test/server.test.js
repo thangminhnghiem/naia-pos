@@ -283,8 +283,8 @@ test('màn hình bếp: nhận món từ báo bếp và thu tiền ngay, nhận,
   const tt = { id: ID, ver: 1, label: 'áo xanh', items: [mon('M001', 2, { note: 'ít đường', sent: 2 })], method: 'Thẻ', total: 200000 };
   assert.equal(call('pay', tt).data.sent, 0); call('pay', tt);
   assert.equal(call('bep').data.tickets.length, 2);
-  call('bepLam', { id: t[0].id, to: 'nhan' }); assert.equal(call('bep').data.tickets[0].status, 'Đang làm');
-  call('bepLam', { id: t[0].id, to: 'xong' });
+  call('bepLam', { ids: [t[0].id, 'khong-co'], to: 'nhan' }); assert.equal(call('bep').data.tickets[1].status, 'Mới'); assert.equal(call('bep').data.tickets[0].status, 'Đang làm');
+  call('bepLam', { id: t[0].id, to: 'xong' }); call('bepLam', { ids: [t[0].id], to: 'nhan' }); // báo đã thấy tới sau thì không mở lại phiếu
   let b = call('bep').data; assert.equal(b.tickets.length, 1); assert.equal(b.done[0].id, t[0].id);
   assert.equal(call('boot').data.tickets.length, 2);
   call('bepLam', { id: t[0].id, to: 'lai' }); assert.equal(call('bep').data.tickets.length, 2);
