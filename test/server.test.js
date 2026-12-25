@@ -268,6 +268,47 @@ test('mã đơn: số đã hiện cho khách được dùng lại, bị lấy m�
   assert.equal(pay('don-00000004', 'CAFE-200101-001'), '004');
   assert.equal(call('nextNo', {}).data.no.slice(-3), '005');
 });
+test('màn hình bếp: nhận món từ báo bếp và thu tiền ngay, nhận, xong, làm lại', () => {
+  const { g, call } = moi();
+  assert.equal(call('boot').data.kitchen, '');
+  assert.deepEqual(call('bep').data.tickets, []);
+  assert.equal(call('boot').data.kitchen, 'on');
+  const k = call('kitchen', { id: ID, ver: 0, label: 'áo xanh', items: [mon('M001', 2, { note: 'ít đường' })] }).data;
+  assert.equal(k.kitchen, 'on'); assert.equal(k.queued, false); assert.ok(!('doi' in k.order));
+  const p = call('pay', { id: 'don-00000002', ver: 0, items: [mon('M018')], method: 'Thẻ', total: 75000 }).data;
+  assert.equal(p.sent, 1);
+  let t = call('bep').data.tickets;
+  assert.deepEqual(t.map(x => [x.no.slice(-3), x.label, x.status, x.items[0].qty, x.items[0].note]), [['001', 'áo xanh', 'Mới', 2, 'ít đường'], ['002', '', 'Mới', 1, '']]);
+  // Thu tiền đơn đã báo bếp thì không gửi lần hai, bấm lại cũng vậy
+  const tt = { id: ID, ver: 1, label: 'áo xanh', items: [mon('M001', 2, { note: 'ít đường', sent: 2 })], method: 'Thẻ', total: 200000 };
+  assert.equal(call('pay', tt).data.sent, 0); call('pay', tt);
+  assert.equal(call('bep').data.tickets.length, 2);
+  call('bepLam', { id: t[0].id, to: 'nhan' }); assert.equal(call('bep').data.tickets[0].status, 'Đang làm');
+  call('bepLam', { id: t[0].id, to: 'xong' });
+  let b = call('bep').data; assert.equal(b.tickets.length, 1); assert.equal(b.done[0].id, t[0].id);
+  assert.equal(call('boot').data.tickets.length, 2);
+  call('bepLam', { id: t[0].id, to: 'lai' }); assert.equal(call('bep').data.tickets.length, 2);
+  assert.equal(call('bepLam', { id: 'x', to: 'xong' }).code, 'KHONGCO'); assert.equal(call('bepLam', { id: t[0].id, to: 'y' }).code, 'SAI');
+  g.cache.may_bep.t = 0; assert.equal(call('boot').data.kitchen, 'off');
+  g.sheets['Bếp'].d[1][2] = '2020-01-01'; assert.equal(call('bep').data.tickets.length, 1); // phiếu ngày cũ không hiện
+});
+test('màn hình bếp: bớt món, đổi ghi chú, hủy đơn sau khi đã báo thì bếp được báo', () => {
+  const { call } = moi();
+  call('kitchen', { id: ID, ver: 0, items: [mon('M001', 3), mon('M018', 1, { note: 'Hot' })] });
+  call('save', { id: ID, ver: 1, items: [mon('M001', 2, { sent: 2 }), mon('M018', 1, { note: 'Iced', sent: 1 }), mon('M002')] });
+  let t = call('bep').data.tickets;
+  assert.deepEqual(t[1].items, [{ kind: 'bo', name: 'Pancakes', qty: 1, note: '' }, { kind: 'ghichu', name: 'Vietnamese Milk Coffee', qty: 1, note: 'Iced' }]);
+  // Bớt rồi thêm lại trước khi lưu: bếp không bị báo thừa
+  call('save', { id: ID, ver: 2, items: [mon('M001', 2, { sent: 1 }), mon('M018', 1, { note: 'Iced', sent: 1 }), mon('M002')] });
+  assert.equal(call('bep').data.tickets.length, 2);
+  call('save', { id: ID, ver: 3, items: [mon('M018', 1, { note: 'Iced', sent: 1 })] });
+  assert.deepEqual(call('bep').data.tickets[2].items, [{ kind: 'bo', name: 'Pancakes', qty: 2, note: '' }]);
+  call('bepLam', { id: t[0].id, to: 'xong' });
+  call('void', { id: ID, ver: 4, reason: 'Khách đổi ý' });
+  t = call('bep').data.tickets; assert.deepEqual(t.map(x => x.status), ['Đã hủy', 'Đã hủy']);
+  call('bepLam', { id: t[0].id, to: 'xong' });
+  const b = call('bep').data; assert.equal(b.tickets.length, 1); assert.equal(b.done.length, 1);
+});
 test('đọc giá viết nhiều kiểu', () => {
   const { app } = moi();
   assert.deepEqual([85000, '85.000', '85,000đ', '85k', 'abc'].map(app.soTien_), [85000, 85000, 85000, 85000, 0]);

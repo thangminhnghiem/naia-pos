@@ -65,6 +65,11 @@ const TABS = {
       'Còn lại (thu trừ chi)', 'Tiền mặt đầu ngày', 'Tiền mặt phải có', 'Tiền mặt đếm được', 'Chênh lệch', 'Để lại cho ca sau', 'Cất đi', 'Đơn chưa thu', 'Ghi chú', 'ID', 'Đưa tiền cho'],
     text: [1, 2, 18, 19, 20]
   },
+  kitchen: {
+    name: 'Bếp',
+    head: ['ID', 'Mã đơn', 'Ngày', 'Báo lúc', 'Ghi chú khách', 'Món', 'Trạng thái', 'Nhận lúc', 'Xong lúc', 'ID đơn', 'Dữ liệu món (đừng sửa)'],
+    text: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  },
   queue: { name: 'Hàng đợi in', head: ['ID', 'Lúc (ms)', 'Trạng thái', 'Nội dung'], text: [1, 4] }
 };
 
@@ -87,6 +92,7 @@ const PT_CHI = ['Tiền mặt', 'Chuyển khoản'];
 const DA_CHI = 'Đã chi';
 const MO = 'Đang mở', DA_TT = 'Đã thanh toán', DA_HUY = 'Đã hủy';
 const MON_KHAC = 'KHAC';
+const B_MOI = 'Mới', B_LAM = 'Đang làm', B_XONG = 'Xong';
 
 // Lấy từ menu F&B tháng 10/2026 của Naia. Món có nhiều loại cùng giá được tách riêng để thống kê đúng.
 const MENU_MAU = [
@@ -162,9 +168,9 @@ function api(token, action, p) {
     p = p || {};
     if (action === 'login') return { ok: true, data: { token: dangNhap_(p.pin) } };
     if (!token || token !== maToken_()) throw loi_('PIN', 'Cần nhập mã PIN.');
-    const doc = { boot: khoiDong_, order: xemDon_, report: baoCao_, period: baoCaoKy_, nextNo: soKeTiep_ };
+    const doc = { boot: khoiDong_, order: xemDon_, report: baoCao_, period: baoCaoKy_, nextNo: soKeTiep_, bep: xemBep_ };
     const ghi = { save: luuDon_, kitchen: baoBep_, pay: thanhToan_, void: huyDon_, printBill: inBill_, poll: layLenhIn_,
-      spend: ghiChi_, voidSpend: huyChi_, closeDay: chotNgay_, printClose: inChot_ };
+      spend: ghiChi_, voidSpend: huyChi_, closeDay: chotNgay_, printClose: inChot_, bepLam: lamBep_ };
     if (doc[action]) return { ok: true, data: doc[action](p) };
     if (!ghi[action]) throw loi_('SAI', 'Thao tác không hợp lệ.');
     // Không có lệnh in nào chờ thì khỏi khóa, để máy in hỏi liên tục không làm chậm máy bán hàng.
@@ -232,6 +238,8 @@ function khoiDong_() {
     top: Object.keys(dem).sort(function (a, b) { return dem[b] - dem[a]; }).slice(0, 12),
     open: don.filter(function (o) { return o.status === MO; }),
     station: coMayIn_(),
+    kitchen: coBep_(),
+    tickets: coBep_() ? docBep_().filter(function (t) { return !t.doneAt || t.status === B_XONG && t.doneAt > truocPhut_(15); }) : [],
     today: homNay_()
   };
 }
@@ -380,23 +388,21 @@ function baoCaoKy_(p) {
 function luuDon_(p) {
   const o = apDung_(p);
   ghiDon_(o);
+  guiBep_(o, []);
   return o;
 }
 
 /** Lưu đơn rồi in phiếu bếp, chỉ gồm món chưa báo bếp. */
 function baoBep_(p) {
   const o = apDung_(p);
-  const moi = [];
-  o.items.forEach(function (i) {
-    if (i.qty > i.sent) {
-      moi.push({ name: i.name, qty: i.qty - i.sent, note: i.note });
-      i.sent = i.qty;
-    }
-  });
+  const moi = monMoi_(o);
   if (!moi.length) throw loi_('TRONG', 'Tất cả món trong đơn đã báo bếp rồi.');
   ghiDon_(o);
+  guiBep_(o, moi);
   const job = { type: 'kitchen', no: o.no, label: o.label, time: bayGio_(), items: moi };
-  return { order: o, job: job, queued: guiIn_(job, p.local) };
+  const bep = coBep_();
+  // Màn hình bếp đang mở thì không cần phiếu giấy nữa.
+  return { order: o, job: job, kitchen: bep, queued: bep !== 'on' && guiIn_(job, p.local) };
 }
 
 function thanhToan_(p) {
@@ -417,10 +423,12 @@ function thanhToan_(p) {
   o.received = dua;
   o.paidAt = bayGio_();
   o.day = o.paidAt.slice(0, 10);
+  const moi = monMoi_(o); // khách trả ngay thì thường chưa bấm Báo bếp
   ghiDon_(o);
+  guiBep_(o, moi);
   ghiChiTiet_(o);
   capNhatDoanhThu_();
-  return { order: o, already: false };
+  return { order: o, already: false, sent: moi.length, kitchen: coBep_() };
 }
 
 function huyDon_(p) {
@@ -436,6 +444,7 @@ function huyDon_(p) {
   o.ver++;
   if (!daTra) o.day = homNay_();
   ghiDon_(o);
+  docBep_().forEach(function (t) { if (t.orderId === o.id && !t.doneAt) ghiBep_(t.row, DA_HUY, '', ''); });
   if (daTra) {
     const sh = tab_(TABS.lines);
     docBang_(TABS.lines).forEach(function (r, i) {
@@ -445,6 +454,83 @@ function huyDon_(p) {
   capNhatDoanhThu_();
   return o;
 }
+
+/* ---------- Màn hình bếp ---------- */
+
+/** Lấy các món chưa báo bếp và đánh dấu là đã báo. */
+function monMoi_(o) {
+  const moi = [];
+  o.items.forEach(function (i) {
+    if (i.qty > i.sent) {
+      moi.push({ name: i.name, qty: i.qty - i.sent, note: i.note });
+      i.sent = i.qty;
+    }
+  });
+  return moi;
+}
+
+/** Thêm một phiếu cho màn hình bếp: món mới, kèm món bị bớt hoặc đổi ghi chú sau khi đã báo. */
+function guiBep_(o, moi) {
+  const mon = o.doi.concat(moi);
+  delete o.doi;
+  if (!mon.length) return;
+  taoTab_(SpreadsheetApp.getActiveSpreadsheet(), TABS.kitchen); // app nâng từ bản cũ chưa có tab này
+  const chu = mon.map(function (i) {
+    return (i.kind === 'bo' ? 'BỎ ' : i.kind === 'ghichu' ? 'ĐỔI GHI CHÚ ' : '') + i.qty + ' ' + i.name + (i.note ? ' (' + i.note + ')' : '');
+  }).join(', ');
+  tab_(TABS.kitchen).appendRow([Utilities.getUuid(), o.no, homNay_(), bayGio_(), o.label, chu, B_MOI, '', '', o.id, JSON.stringify(mon)].map(oAnToan_));
+}
+
+/** Phiếu bếp của hôm nay. Chỉ đọc 200 dòng cuối để tab dài ra vẫn nhanh. */
+function docBep_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TABS.kitchen.name);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const dau = Math.max(2, sh.getLastRow() - 199), nay = homNay_();
+  return sh.getRange(dau, 1, sh.getLastRow() - dau + 1, TABS.kitchen.head.length).getValues().map(function (r, i) {
+    let items = [];
+    try { items = JSON.parse(r[10]); } catch (e) { items = [{ name: String(r[5]), qty: 1, note: '' }]; /* dòng bị sửa tay */ }
+    return {
+      id: String(r[0]), no: String(r[1]), day: String(r[2]), at: String(r[3]), label: String(r[4]), status: String(r[6]),
+      seenAt: String(r[7]), doneAt: String(r[8]), orderId: String(r[9]), items: items, row: dau + i
+    };
+  }).filter(function (t) { return t.id && t.day === nay; });
+}
+
+function ghiBep_(row, status, seenAt, doneAt) {
+  tab_(TABS.kitchen).getRange(row, 7, 1, 3).setValues([[status, seenAt, doneAt]]);
+}
+
+/** Màn hình bếp hỏi mỗi 10 giây. Lần hỏi này cũng cho máy quầy biết màn hình bếp đang mở. */
+function xemBep_() {
+  CacheService.getScriptCache().put('may_bep', '1', 45);
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('CO_BEP')) props.setProperty('CO_BEP', '1');
+  const all = docBep_();
+  return {
+    now: bayGio_(), tickets: all.filter(function (t) { return !t.doneAt; }),
+    done: all.filter(function (t) { return t.doneAt && t.status === B_XONG; }).sort(function (a, b) { return a.doneAt < b.doneAt ? 1 : -1; }).slice(0, 12)
+  };
+}
+
+/** 'on': màn hình bếp đang mở. 'off': quán có dùng nhưng đang tắt hoặc mất mạng. '': chưa dùng màn hình bếp. */
+function coBep_() {
+  if (CacheService.getScriptCache().get('may_bep')) return 'on';
+  return PropertiesService.getScriptProperties().getProperty('CO_BEP') ? 'off' : '';
+}
+
+function lamBep_(p) {
+  const t = docBep_().filter(function (x) { return x.id === p.id; })[0];
+  if (!t) throw loi_('KHONGCO', 'Không tìm thấy phiếu bếp này.');
+  const nay = bayGio_();
+  if (p.to === 'nhan') { if (t.status === B_MOI) ghiBep_(t.row, B_LAM, nay, ''); }
+  // Đơn bị hủy thì giữ trạng thái hủy, chỉ ghi là bếp đã biết.
+  else if (p.to === 'xong') { if (!t.doneAt) ghiBep_(t.row, t.status === DA_HUY ? DA_HUY : B_XONG, t.seenAt || nay, nay); }
+  else if (p.to === 'lai') { if (t.status === B_XONG) ghiBep_(t.row, B_LAM, t.seenAt, ''); }
+  else throw loi_('SAI', 'Thao tác không hợp lệ.');
+  return {};
+}
+
+function truocPhut_(n) { return Utilities.formatDate(new Date(Date.now() - n * 60000), TZ, 'yyyy-MM-dd HH:mm:ss'); }
 
 /* ---------- Khoản chi ---------- */
 
@@ -574,10 +660,19 @@ function apDung_(p) {
     if (!goc) throw loi_('GIA', 'Món “' + chu_(i.name, 80) + '” không còn trong menu.');
     return {
       key: key, id: goc.id, group: goc.group, name: goc.name, price: goc.price, qty: qty,
-      note: chu_(i.note, 200), sent: truoc ? Math.max(0, Math.min(truoc.sent, qty, Number(i.sent) || 0)) : 0
+      note: chu_(i.note, 200), sent: truoc ? Math.min(truoc.sent, qty) : 0
     };
   });
   if (!items.length) throw loi_('TRONG', 'Đơn chưa có món nào.');
+
+  // Món đã báo bếp mà bị bớt, bỏ hoặc đổi ghi chú thì bếp phải biết.
+  const doi = [];
+  (cu ? cu.items : []).forEach(function (t) {
+    if (!t.sent) return;
+    const m = items.filter(function (i) { return i.key === t.key && i.id === t.id; })[0], con = m ? m.sent : 0;
+    if (con < t.sent) doi.push({ kind: 'bo', name: t.name, qty: t.sent - con, note: t.note });
+    if (con && m.note !== t.note) doi.push({ kind: 'ghichu', name: t.name, qty: con, note: m.note || 'Bỏ ghi chú “' + t.note + '”' });
+  });
 
   const o = cu || { id: p.id, no: soDonMoi_(all, p.wantNo), openedAt: bayGio_(), status: MO, ver: 0, row: 0, method: '', received: 0, paidAt: '', reason: '' };
   o.day = o.openedAt.slice(0, 10);
@@ -585,6 +680,7 @@ function apDung_(p) {
   o.items = items;
   o.total = items.reduce(function (s, i) { return s + i.qty * i.price; }, 0);
   o.ver++;
+  o.doi = doi;
   return o;
 }
 
