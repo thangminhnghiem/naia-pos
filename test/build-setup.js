@@ -4,9 +4,6 @@ const r = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const js = s => JSON.stringify(s).replace(/</g, '\\u003c');
 // Link Google Sheet lấy từ biến SHEET_URL khi chạy, không ghi vào repo.
 const SHEET = process.env.SHEET_URL || 'https://docs.google.com/spreadsheets';
-// Phần 5 chép code từ naia-retreat (NAIA_RETREAT=<thư mục>).
-const R = process.env.NAIA_RETREAT; if (!R) throw new Error('Thiếu NAIA_RETREAT');
-const nr = f => fs.readFileSync(path.join(R, 'apps_script', f), 'utf8');
 const html = `<!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>Cài đặt Naia POS</title>
 <meta name="claude:search" content="Hướng dẫn cài app bán hàng tạm Naia POS lên Google Sheet và Google Apps Script cho người không biết code. Từng bước đánh số, có nút chép code, ô đánh dấu đã làm, phần cài máy in bill và phần xử lý lỗi thường gặp.">
@@ -39,8 +36,10 @@ textarea{width:100%;height:140px;margin-top:8px;font:13px monospace}
 </main>
 <script>
 {
-const CODE = { gs: ${js(r('../src/Code.gs'))}, html: ${js(r('../src/Index.html'))}, ql: ${js(nr('Code.gs'))}, fnb: ${js(nr('Fnb.gs'))} };
+const CODE = { gs: ${js(r('../src/Code.gs'))}, html: ${js(r('../src/Index.html'))} };
 CODE.gs2 = CODE.gs;
+// App Quản lý còn được sửa ở nơi khác, nên không chép sẵn code vào đây mà mở thẳng bản mới nhất trên GitHub.
+const moi = (f, t) => '<p><a href="https://raw.githubusercontent.com/thangminhnghiem/naia-retreat/main/apps_script/' + f + '" target="_blank" rel="noopener">' + t + '</a>. Trang toàn chữ hiện ra, nhấn <b>Ctrl+A</b> rồi <b>Ctrl+C</b>, quay lại dán bằng <b>Ctrl+V</b>. Link này luôn là bản mới nhất.</p>';
 const nut = (k, t) => '<button data-copy="' + k + '">' + t + '</button><div data-out="' + k + '"></div>';
 const P = [
 ['Phần 1. Mở Google Sheet và dán code', [
@@ -77,8 +76,8 @@ const P = [
  '<p>Để app mở trên màn hình POS và đặt máy không tự tắt màn hình. Khi iPhone bấm <b>In bill</b> hoặc <b>Báo bếp</b>, nút màu cam hiện trên POS sau khoảng 5 giây. Chạm vào đó thì giấy ra.</p>']],
 ['Phần 5. Nối báo cáo sang app Quản lý cho Hương', [
  '<p>Làm sau khi xong Phần 3. Mở file Google Sheet <b>Retreat</b> (file của app Quản lý, <b>không phải</b> file Naia F&amp;B) → <b>Extensions</b> (Tiện ích mở rộng) → <b>Apps Script</b>. Tài khoản dùng ở đây phải mở được cả file Naia F&amp;B.</p>',
- '<p>Mở file <code>Code.gs</code>, xóa hết (Ctrl+A, Delete) rồi chép và dán bản mới. Bản này đã có cả phần <b>Giữ phòng</b> làm ngày 23/12.</p>' + nut('ql', 'Chép code 3 (Code.gs của app Quản lý)'),
- '<p>Cạnh chữ <b>Files</b> (Tệp) bấm dấu <b>+</b> → <b>Script</b> (Tập lệnh) → gõ tên <code>Fnb</code>. Xóa hết code mẫu trong đó, chép và dán code 4.</p>' + nut('fnb', 'Chép code 4 (Fnb.gs)'),
+ '<p>Mở file <code>Code.gs</code>, xóa hết (Ctrl+A, Delete) rồi chép và dán bản mới.</p>' + moi('Code.gs', 'Mở code 3 (Code.gs của app Quản lý)'),
+ '<p>Cạnh chữ <b>Files</b> (Tệp) bấm dấu <b>+</b> → <b>Script</b> (Tập lệnh) → gõ tên <code>Fnb</code>. Xóa hết code mẫu trong đó, chép và dán code 4.</p>' + moi('Fnb.gs', 'Mở code 4 (Fnb.gs)'),
  '<p>Trong file Fnb, tìm dòng <code>const FNB_ID_MOI = &#39;&#39;;</code>. Dán link file Naia F&amp;B vào giữa hai dấu nháy, rồi nhấn <b>Ctrl+S</b>.</p><p>Link để dán: <code>${SHEET}</code></p>',
  '<p>Ở ô chọn hàm phía trên, chọn <code>datFileFnb</code> → bấm <b>Run</b> (Chạy). Nhật ký hiện <b>Đã nối file …</b> là được. Nếu báo chưa có tab Đơn hàng thì làm Phần 2 trước.</p>',
  '<p>Xóa link vừa dán, để dòng đó trở lại như cũ, nhấn <b>Ctrl+S</b>. App đã nhớ file rồi.</p>',
