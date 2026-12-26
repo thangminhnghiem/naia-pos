@@ -312,14 +312,14 @@ function loiO(ds) {
 }
 async function reload() { S = await call('boot'); nhacBep(); }
 let nhacLoi = '', nhacTmr = 0;
-/** App bếp đang đóng thì nhờ máy chủ gửi thông báo qua ntfy. Chạy ngầm, còn order chưa gửi được thì thử lại. */
+/** App bếp đang đóng thì nhờ máy chủ gửi thông báo sang máy bếp. Chạy ngầm, còn order chưa gửi được thì thử lại. */
 async function nhacBep() {
   if (!S || !S.notify || vai === 'bep') return;
   clearTimeout(nhacTmr);
   let r;
   try { r = await call('nhac'); } catch (e) { r = { wait: true }; }
   const cu = nhacLoi;
-  nhacLoi = r.error || (r.wait ? cu : '');
+  nhacLoi = r.error || (r.wait && !r.sent ? cu : '');
   if (r.error || r.wait) nhacTmr = setTimeout(nhacBep, 15000);
   if (nhacLoi && !cu) toast('Chưa gửi được thông báo sang bếp. Hãy báo bếp bằng lời.', true);
   if (nhacLoi !== cu && view === 'tables' && !$('#dlg').innerHTML) draw();
@@ -686,7 +686,7 @@ function payDlg() {
   };
 }
 function doneDlg(o, already, r) {
-  const bep = !r || !r.sent || !r.kitchen ? '' : r.kitchen === 'on' ? '<p class="note">Đã gửi món sang màn hình bếp</p>' : S.notify ? '<p class="note">App bếp đang đóng, máy bếp sẽ kêu qua ntfy</p>' : '<p class="warn">Màn hình bếp đang tắt hoặc mất mạng. Hãy báo bếp bằng lời.</p>';
+  const bep = !r || !r.sent || !r.kitchen ? '' : r.kitchen === 'on' ? '<p class="note">Đã gửi món sang màn hình bếp</p>' : S.notify ? '<p class="note">App bếp đang đóng, máy bếp sẽ nhận thông báo</p>' : '<p class="warn">Màn hình bếp đang tắt hoặc mất mạng. Hãy báo bếp bằng lời.</p>';
   const thoi = o.received > o.total;
   dlg(`<div class="done"><div class="o1">${ic('check')}</div><h2>${already ? 'Đơn này đã được thu tiền trước đó' : 'Đã thu ' + vnd(o.total)}</h2><p class="note">${esc(o.no)}${o.label ? ' · ' + esc(o.label) : ''}<br>${esc(o.method)} · ${demMon(o)} món · ${luc(o.paidAt)}</p>
     ${thoi ? `<div class="chg">Thối lại khách<div class="tot num" style="font-size:34px">${vnd(o.received - o.total)}</div></div>` : ''}${bep}</div>
@@ -1051,12 +1051,53 @@ async function sang() {
   if (vai !== 'bep' || document.hidden || !navigator.wakeLock || (thuc && !thuc.released)) return;
   try { thuc = await navigator.wakeLock.request('screen'); } catch (e) { /* máy không hỗ trợ, đặt trong cài đặt Android */ }
 }
-function moBep() { B = null; bepCu = ''; bepMat = 0; bepHoi = 0; veBep(); sang(); hoiBep(); }
+/* Thông báo Chrome: đăng ký một lần ở máy bếp, sw.js nhận và hiện order. */
+const doiKhoa = k => Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+function luuToken(t) { // sw.js không đọc được localStorage nên để thêm một bản ở IndexedDB
+  return new Promise((ok, loi) => {
+    const m = indexedDB.open('naiapos', 1);
+    m.onupgradeneeded = () => m.result.createObjectStore('kv');
+    m.onerror = () => loi(m.error);
+    m.onsuccess = () => { const x = m.result.transaction('kv', 'readwrite'); x.objectStore('kv').put(t, 'token'); x.oncomplete = () => { m.result.close(); ok(); }; x.onerror = () => loi(x.error); };
+  });
+}
+async function batDay(quyen) {
+  if (quyen === 'thieu' || !navigator.serviceWorker || !window.PushManager) throw new Error('Trình duyệt này không nhận được thông báo. Hãy mở app bằng Chrome.');
+  if (quyen !== 'granted') throw new Error('Thông báo đang bị chặn. Trong Chrome, bấm biểu tượng bên trái địa chỉ trang, vào Quyền, bật Thông báo, rồi thử lại.');
+  const { key } = await call('khoaDay');
+  let sub;
+  try {
+    await navigator.serviceWorker.register('sw.js');
+    const reg = await navigator.serviceWorker.ready;
+    sub = await reg.pushManager.getSubscription();
+    if (sub && nho.get('dayKhoa') !== key) { await sub.unsubscribe(); sub = null; } // máy chủ đã đổi khóa
+    sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: doiKhoa(key) });
+  } catch (e) { throw new Error('Chrome chưa đăng ký được thông báo. Kiểm tra mạng và dịch vụ Google Play trên máy, rồi thử lại.'); }
+  await luuToken(token);
+  await call('dangKyMay', { endpoint: sub.endpoint });
+  nho.set('day', '1'); nho.set('dayKhoa', key);
+}
+async function tatDay() {
+  nho.set('day', null);
+  const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription();
+  if (!sub) return;
+  await call('dangKyMay', { endpoint: sub.endpoint, bo: true });
+  await sub.unsubscribe();
+}
+/** Mỗi lần mở màn hình bếp thì đăng ký lại, vì Chrome có thể đổi địa chỉ nhận hoặc PIN vừa đổi. */
+const giuDay = () => { if (nho.get('day') && window.Notification && Notification.permission === 'granted') batDay('granted').catch(() => {}); };
+/** Đã mở màn hình bếp thì gỡ thông báo cũ. */
+const donTb = () => { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(r => r && r.getNotifications().then(ds => ds.forEach(n => n.close()))).catch(() => {}); };
+function moBep() {
+  giuDay();
+  donTb();
+  B = null; bepCu = ''; bepMat = 0; bepHoi = 0; veBep(); sang(); hoiBep(); }
 setInterval(hoiBep, 10000);
 setInterval(() => { if (vai === 'bep' && token) { reo(); if (!$('#dlg').innerHTML) veBep(); } }, 6000); // reo lại tới khi có người chạm màn hình
 document.addEventListener('visibilitychange', () => {
   sang(); hoiBep();
-  if (document.hidden && vai === 'bep' && token) call('bep', { tat: 1 }).catch(() => {}); // từ giờ báo qua ntfy
+  if (!document.hidden && vai === 'bep') donTb();
+  if (document.hidden && vai === 'bep' && token) call('bep', { tat: 1 }).catch(() => {}); // từ giờ báo bằng thông báo
 });
 
 /* ---------- Bấm nút ---------- */
@@ -1076,6 +1117,7 @@ const act = {
     vai = b.dataset.v; nho.set('vai', vai || null); closeDlg();
     if (vai === 'bep') { batChuong(); moBep(); return; }
     if (thuc) thuc.release().catch(() => {});
+    if (nho.get('day') && token) tatDay().catch(() => {}); // máy bán hàng thì không cần kêu
     B = null; view = 'tables'; draw(); scrollTo(0, 0);
     if (token) act.boot();
   },
@@ -1094,9 +1136,26 @@ const act = {
   },
   bepXong: () => dlg(`<h2>Vừa làm xong</h2>${B && B.done.length ? `<div class="list">${B.done.map(t => `<div><span><b>${esc(tenDon(t))}</b><br><small>Xong lúc ${esc(t.doneAt.slice(11, 16))} · ${esc(t.items.map(i => i.qty + ' ' + i.name).join(', '))}</small></span><button data-a="bepLam" data-id="${esc(t.id)}" data-to="lai" style="flex:none">Làm lại</button></div>`).join('')}</div>` : '<p class="note">Hôm nay chưa có order nào làm xong.</p>'}
     <div class="btns"><button class="pri" data-a="close">Đóng</button></div>`),
-  bepNhac: () => run(async () => {
+  bepNhac: () => {
+    const bat = window.Notification && Notification.permission === 'granted' && nho.get('day');
+    dlg(`<h2>Báo cả khi không mở app</h2><p>Chrome sẽ hiện thông báo khi có order mới, kể cả khi app POS đang đóng. Chưa ai xem thì máy nhắc lại trong khoảng 5 phút, miễn là máy quầy còn mở app. Chạm vào thông báo là mở màn hình bếp.</p>
+      ${bat ? `<p class="ok">Máy này đang bật thông báo.</p><p>Để kêu to và lâu hơn: khi có thông báo, giữ tay vào nó, vào phần âm thanh, chọn một nhạc chuông dài.</p>` : ''}
+      <p id="kqThu" role="status"></p><div class="btns"><button data-a="bepNtfy" style="flex-basis:100%">Cách dự phòng: app ntfy, kêu liên tục</button>${bat ? '<button id="tatDay" class="dan">Tắt thông báo</button><button id="guiThu">Gửi thử</button>' : ''}<button data-a="close">Đóng</button>${bat ? '' : `<button class="pri" id="batDay">${ic('ring')}Bật thông báo</button>`}</div>`);
+    const bao = (loi, m) => { $('#kqThu').className = loi ? 'warn' : 'ok'; $('#kqThu').textContent = m; };
+    if (bat) {
+      $('#guiThu').onclick = () => run(async () => { const x = await call('thuDay'); bao(x.error, x.error ? 'Chưa gửi được. ' + x.error : 'Đã gửi. Máy sẽ kêu 3 lần, cách nhau 5 giây. Tắt màn hình ngay để thử lúc máy đang nghỉ.'); });
+      $('#tatDay').onclick = () => run(async () => { await tatDay(); act.bepNhac(); });
+    } else {
+      // Phải hỏi quyền ngay trong lúc chạm, trước khi gọi mạng.
+      $('#batDay').onclick = () => { const q = window.Notification ? Notification.requestPermission() : 'thieu'; run(async () => { try { await batDay(await q); act.bepNhac(); } catch (e) { bao(true, e.message); } }); };
+    }
+  },
+  // Hỏi trước một bước, vì mở hướng dẫn là bắt đầu gửi order qua ntfy.
+  bepNtfy: () => dlg(`<h2>Dùng thêm app ntfy</h2><p>Chỉ cần khi thông báo của Chrome kêu không đủ to hoặc tới chậm. ntfy là app miễn phí, kêu liên tục tới khi có người tắt, nhưng phải cài thêm và tên món sẽ đi qua máy chủ ntfy.sh.</p>
+    <div class="btns"><button data-a="bepNhac">Quay lại</button><button class="pri" data-a="bepNtfyBat">Dùng ntfy</button></div>`),
+  bepNtfyBat: () => run(async () => {
     const { topic } = await call('batNhac');
-    dlg(`<h2>Báo cả khi không mở app</h2><p>Máy bếp nhận order qua app miễn phí <b>ntfy</b>, kêu liên tục tới khi có người tắt. Làm một lần trên máy bếp:</p>
+    dlg(`<h2>Báo bằng app ntfy</h2><p>Máy bếp nhận order qua app miễn phí <b>ntfy</b>, kêu liên tục tới khi có người tắt. Làm một lần trên máy bếp:</p>
       <ol class="buoc"><li>Cài app ntfy rồi mở lên một lần, cho phép thông báo.<a class="nutl" target="_blank" rel="noopener" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Cài ntfy</a></li>
       <li>Nối ntfy với quán.<a class="nutl" target="_top" href="ntfy://ntfy.sh/${esc(topic)}?display=Order%20b%E1%BA%BFp">Nối với ntfy</a><small class="note">Không mở được thì vào ntfy, bấm dấu +, nhập tên kênh:<br><b>${esc(topic)}</b></small></li>
       <li>Trong ntfy, vào <b>Settings</b>, bật <b>Keep alerting for highest priority</b>. Nếu ntfy hiện dòng Battery optimization, bấm <b>Fix now</b>.</li>
@@ -1154,7 +1213,7 @@ const act = {
     const r = await call('kitchen', { ...D, local: !!station });
     giu(r.order); start(r.order); draw();
     if (r.kitchen === 'on') toast('Đã gửi sang màn hình bếp');
-    else if (S.notify) toast('App bếp đang đóng, máy bếp sẽ kêu qua ntfy');
+    else if (S.notify) toast('App bếp đang đóng, máy bếp sẽ nhận thông báo');
     else if (r.queued) toast('Đã gửi phiếu bếp sang máy in ở quầy'); else printHere(r.job);
   }),
   void: () => voidDlg(D, async () => { D = null; dirty = false; view = 'tables'; await reload(); }),

@@ -13,3 +13,4 @@ const ra = s.replace('initial-scale=1"', 'initial-scale=1, viewport-fit=cover"')
 if (!ra.includes('config.js')) throw new Error('Không chèn được phần đầu trang');
 fs.mkdirSync(D, { recursive: true });
 fs.writeFileSync(path.join(D, 'index.html'), ra);
+fs.copyFileSync(path.join(__dirname, '../src/sw.js'), path.join(D, 'sw.js')); // nhận thông báo cho máy bếp

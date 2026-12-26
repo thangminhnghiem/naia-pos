@@ -341,6 +341,37 @@ test('báo bếp qua ntfy: chỉ khi app bếp tắt, mỗi order một lần, l
   dat(2); dat(3); call('nhac'); assert.equal(gui.length, 4); assert.equal(gui[3].message.split('\n').length, 2);
   g.sheets['Cài đặt'].d.find(x => x[0] === 'Kênh báo bếp')[1] = ''; dat(4); assert.equal(call('nhac').data.sent, 0);
 });
+test('thông báo Chrome: chữ ký VAPID đúng chuẩn, gửi lại tới khi bếp xem, bỏ máy đã tắt', () => {
+  const crypto = require('crypto'), { g, call } = moi(), gui = g.day.gui, url = 'https://fcm.googleapis.com/fcm/send/abcdefghijk';
+  const dat = n => call('kitchen', { id: 'don-0000003' + n, ver: 0, items: [mon('M001')] }), qua = () => { g.cache.vua_day.t = 0; };
+  assert.equal(call('dangKyMay', { endpoint: 'https://fcm.googleapis.com.evil.vn/fcm/send/abcdefghijk' }).code, 'SAI'); assert.equal(call('dangKyMay', { endpoint: 'http://10.0.0.1/aaaaaaaaaaaaaa' }).code, 'SAI');
+  assert.equal(call('thuDay').code, 'SAI');
+  const pub = call('khoaDay').data.key; assert.equal(call('khoaDay').data.key, pub);
+  call('dangKyMay', { endpoint: url }); call('dangKyMay', { endpoint: url }); assert.equal(call('boot').data.notify, true);
+  assert.deepEqual(call('nhac').data, { sent: 0 }); dat(0);
+  assert.deepEqual(call('nhac').data, { sent: 1, error: '', wait: true }); assert.equal(gui.length, 1);
+  const [, t, k] = gui[0].h.Authorization.match(/^vapid t=([^,]+), k=(.+)$/), [a, b, c] = t.split('.'), P = Buffer.from(pub, 'base64url');
+  assert.equal(k, pub); assert.equal(P.length, 65); assert.equal(P[0], 4);
+  const key = crypto.createPublicKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: P.subarray(1, 33).toString('base64url'), y: P.subarray(33).toString('base64url') } });
+  assert.ok(crypto.verify('sha256', Buffer.from(a + '.' + b), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(c, 'base64url')));
+  const j = JSON.parse(Buffer.from(b, 'base64url')); assert.equal(j.aud, 'https://fcm.googleapis.com'); assert.ok(j.exp - Date.now() / 1000 < 86400);
+  assert.equal(call('nhac').data.sent, 0); qua(); call('nhac'); assert.equal(gui.length, 2); // chưa xem thì gửi lại
+  call('bep', { nen: 1 }); assert.notEqual(call('boot').data.kitchen, 'on'); // hỏi từ thông báo không tính là app đang mở
+  call('bepLam', { ids: call('bep', { nen: 1 }).data.tickets.map(x => x.id), to: 'nhan' }); qua(); assert.deepEqual(call('nhac').data, { sent: 0 });
+  dat(1); for (let i = 0; i < 25; i++) { call('nhac'); if (g.cache.vua_day) qua(); } assert.equal(gui.length, 22); // tối đa 20 lần một order
+  dat(2); g.day.ma = 500; assert.match(call('nhac').data.error, /500/); g.day.ma = 410; assert.match(call('nhac').data.error, /bật lại/);
+  assert.equal(call('boot').data.notify, false);
+});
+test('ES256: 20 khóa và nội dung ngẫu nhiên đều được thư viện chuẩn chấp nhận', () => {
+  const crypto = require('crypto'), g = taoGoogleGia();
+  const f = new Function('Utilities', src.slice(src.indexOf('function bam_('), src.indexOf('/** Bật từ máy bếp')) + '\nreturn { kyES256_, duongCong_ };')(g.Utilities), E = f.duongCong_();
+  for (let i = 0; i < 20; i++) {
+    const e = crypto.createECDH('prime256v1'); e.generateKeys(); const d = e.getPrivateKey('hex').padStart(64, '0'), P = e.getPublicKey();
+    assert.deepEqual(Buffer.from(E.diem(E.so(E.byte(d)))), P.subarray(1));
+    const key = crypto.createPublicKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: P.subarray(1, 33).toString('base64url'), y: P.subarray(33).toString('base64url') } });
+    assert.ok(crypto.verify('sha256', Buffer.from('nội dung ' + i), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(f.kyES256_(d, 'nội dung ' + i))));
+  }
+});
 test('đọc giá viết nhiều kiểu', () => {
   const { app } = moi();
   assert.deepEqual([85000, '85.000', '85,000đ', '85k', 'abc'].map(app.soTien_), [85000, 85000, 85000, 85000, 0]);

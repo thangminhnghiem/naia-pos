@@ -170,9 +170,9 @@ function api(token, action, p) {
     p = p || {};
     if (action === 'login') return { ok: true, data: { token: dangNhap_(p.pin) } };
     if (!token || token !== maToken_()) throw loi_('PIN', 'Cần nhập mã PIN.');
-    const doc = { boot: khoiDong_, order: xemDon_, report: baoCao_, period: baoCaoKy_, nextNo: soKeTiep_, bep: xemBep_, nhac: nhacBep_, thuNhac: thuNhac_ };
+    const doc = { boot: khoiDong_, order: xemDon_, report: baoCao_, period: baoCaoKy_, nextNo: soKeTiep_, bep: xemBep_, nhac: nhacBep_, thuNhac: thuNhac_, khoaDay: khoaDay_, thuDay: thuDay_ };
     const ghi = { save: luuDon_, kitchen: baoBep_, pay: thanhToan_, void: huyDon_, printBill: inBill_, poll: layLenhIn_,
-      spend: ghiChi_, voidSpend: huyChi_, closeDay: chotNgay_, printClose: inChot_, bepLam: lamBep_, batNhac: batNhac_ };
+      spend: ghiChi_, voidSpend: huyChi_, closeDay: chotNgay_, printClose: inChot_, bepLam: lamBep_, batNhac: batNhac_, dangKyMay: dangKyMay_ };
     if (doc[action]) return { ok: true, data: doc[action](p) };
     if (!ghi[action]) throw loi_('SAI', 'Thao tác không hợp lệ.');
     // Không có lệnh in nào chờ thì khỏi khóa, để máy in hỏi liên tục không làm chậm máy bán hàng.
@@ -242,7 +242,7 @@ function khoiDong_() {
     open: don.filter(function (o) { return o.status === MO; }),
     station: coMayIn_(),
     kitchen: coBep_(),
-    notify: !!kenhBep_(cd),
+    notify: !!kenhBep_(cd) || mayNhan_().length > 0,
     tickets: coBep_() ? docBep_().filter(function (t) { return !t.doneAt || t.status === B_XONG && t.doneAt > truocPhut_(15); }) : [],
     today: homNay_()
   };
@@ -514,12 +514,12 @@ function ghiBep_(row, status, seenAt, doneAt) {
 /** Màn hình bếp hỏi mỗi 10 giây. Lần hỏi này cũng cho máy quầy biết màn hình bếp đang mở. */
 function xemBep_(p) {
   if (p.tat) { CacheService.getScriptCache().remove('may_bep'); return {}; } // app ở bếp vừa bị đóng hoặc tắt màn hình
-  CacheService.getScriptCache().put('may_bep', '1', 45);
+  if (!p.nen) CacheService.getScriptCache().put('may_bep', '1', 45); // nen: hỏi từ thông báo, app không mở
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('CO_BEP')) props.setProperty('CO_BEP', '1');
   const all = docBep_();
   return {
-    now: bayGio_(), tickets: all.filter(function (t) { return !t.doneAt; }),
+    now: bayGio_(), thu: !!p.nen && !!CacheService.getScriptCache().get('thu_day'), tickets: all.filter(function (t) { return !t.doneAt; }),
     done: all.filter(function (t) { return t.doneAt && t.status === B_XONG; }).sort(function (a, b) { return a.doneAt < b.doneAt ? 1 : -1; }).slice(0, 12)
   };
 }
@@ -565,30 +565,182 @@ function guiNtfy_(kenh, title, message) {
     return ma === 429 ? 'ntfy đang giới hạn lượt gửi (lỗi 429).' : 'ntfy báo lỗi ' + ma + '.';
   } catch (e) {
     console.error('ntfy: ' + e);
-    return /permission|authoriz|quyền/i.test(String(e)) ? 'Google chưa cho phép gửi ra ngoài. Vào Apps Script, chạy lại hàm caiDat và bấm cho phép.' : 'Không gọi được ntfy.';
+    return loiMang_(e, 'Không gọi được ntfy.');
   }
 }
 
-/** Máy quầy gọi sau mỗi order. Màn hình bếp đang mở thì thôi, vì nó tự kêu. Không giữ khóa để không làm chậm bán hàng. */
+/** Máy quầy gọi sau mỗi order, và gọi lại khi còn order bếp chưa xem. Màn hình bếp đang mở thì thôi, vì nó tự kêu.
+    Không giữ khóa để không làm chậm bán hàng. */
 function nhacBep_() {
-  const kenh = kenhBep_(docCaiDat_());
-  if (!kenh) return { sent: 0 };
+  const kenh = kenhBep_(docCaiDat_()), may = mayNhan_();
+  if (!kenh && !may.length) return { sent: 0 };
   const cache = CacheService.getScriptCache(), tu = truocPhut_(120);
   const khoa = function (t) { return 'nhac_' + t.id + (t.status === DA_HUY ? '_huy' : ''); };
-  const cho = docBep_().filter(function (t) {
-    return !t.doneAt && t.at > tu && (t.status === B_MOI || t.status === DA_HUY) && !cache.get(khoa(t));
-  });
+  const cho = docBep_().filter(function (t) { return !t.doneAt && t.at > tu && (t.status === B_MOI || t.status === DA_HUY); });
   if (!cho.length) return { sent: 0 };
+  const moi = cho.filter(function (t) { return !cache.get(khoa(t)); });
+  // Chrome chỉ kêu ngắn nên gửi lại tới khi bếp xem, nhiều nhất khoảng 5 phút. Đơn hủy thì 3 lần là đủ.
+  const lap = !may.length ? [] : cho.filter(function (t) { return Number(cache.get(khoa(t) + '_day') || 0) < (t.status === DA_HUY ? 3 : 20); });
+  if (!lap.length && (!kenh || !moi.length)) return { sent: 0 };
   if (coBep_() === 'on') return { sent: 0, wait: true }; // app bếp vừa tắt đột ngột thì lần hỏi sau mới biết
-  cho.forEach(function (t) { cache.put(khoa(t), '1', 21600); });
-  const so = function (t) { return 'Đơn ' + t.no.slice(-3); }, huy = cho.every(function (t) { return t.status === DA_HUY; });
-  const loi = guiNtfy_(kenh, cho.length > 1 ? cho.length + ' thông báo cho bếp' : (huy ? 'HỦY ' : 'Order mới: ') + so(cho[0]), cho.map(function (t) {
-    return (cho.length > 1 ? so(t) + ': ' : '') + (t.status === DA_HUY ? 'đã hủy, không làm nữa' : t.items.map(function (i) {
+
+  const loi = [];
+  if (lap.length) {
+    if (cache.get('vua_day')) return { sent: 0, wait: true }; // hai máy bán hàng cùng hỏi thì chỉ gửi một lần
+    cache.put('vua_day', '1', 10);
+    const l = dayMay_(may);
+    if (l) { loi.push(l); cache.remove('vua_day'); }
+    else lap.forEach(function (t) { const k = khoa(t) + '_day'; cache.put(k, String(Number(cache.get(k) || 0) + 1), 21600); });
+  }
+  if (kenh && moi.length) {
+    moi.forEach(function (t) { cache.put(khoa(t), '1', 21600); });
+    const l = guiNtfy_(kenh, tieuDeBep_(moi), noiDungBep_(moi));
+    if (l) { loi.push(l); moi.forEach(function (t) { cache.remove(khoa(t)); }); }
+  }
+  const duong = (lap.length ? 1 : 0) + (kenh && moi.length ? 1 : 0);
+  // Chỉ báo lỗi khi không đường nào tới được bếp.
+  return { sent: loi.length < duong ? cho.length : 0, error: loi.length < duong ? '' : loi.join(' '), wait: lap.length > 0 };
+}
+
+function tieuDeBep_(ds) {
+  if (ds.length > 1) return ds.length + ' thông báo cho bếp';
+  return (ds[0].status === DA_HUY ? 'HỦY ' : 'Order mới: ') + 'Đơn ' + ds[0].no.slice(-3);
+}
+
+function noiDungBep_(ds) {
+  return ds.map(function (t) {
+    return (ds.length > 1 ? 'Đơn ' + t.no.slice(-3) + ': ' : '') + (t.status === DA_HUY ? 'đã hủy, không làm nữa' : t.items.map(function (i) {
       return (i.kind === 'bo' ? 'BỎ ' : i.kind === 'ghichu' ? 'ĐỔI ' : '') + i.qty + ' ' + i.name + (i.note ? ' (' + i.note + ')' : '');
     }).join(', '));
-  }).join('\n').slice(0, 1500));
-  if (loi) cho.forEach(function (t) { cache.remove(khoa(t)); });
-  return { sent: loi ? 0 : cho.length, error: loi };
+  }).join('\n').slice(0, 1500);
+}
+
+/* ---------- Thông báo của Chrome (Web Push) ----------
+   Gửi thẳng tới dịch vụ thông báo của trình duyệt, không cần tạo project Firebase. Chuẩn VAPID (RFC 8292) đòi mỗi lần gửi
+   có chữ ký ES256; Apps Script không có sẵn nên tính ở đây. Khóa riêng tự tạo, chỉ nằm trong Script Properties. */
+
+function mayNhan_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('MAY_NHAN') || '[]'); } catch (e) { return []; }
+}
+function luuMay_(ds) { PropertiesService.getScriptProperties().setProperty('MAY_NHAN', JSON.stringify(ds)); }
+
+/** Máy bếp đăng ký hoặc hủy nhận thông báo. Chỉ nhận địa chỉ của các dịch vụ thông báo đã biết. */
+function dangKyMay_(p) {
+  const url = String(p.endpoint || '');
+  if (!/^https:\/\/(fcm\.googleapis\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)\/[^\s]{10,900}$/.test(url)) throw loi_('SAI', 'Trình duyệt này không nhận được thông báo.');
+  const ds = mayNhan_().filter(function (u) { return u !== url; });
+  if (!p.bo) ds.push(url);
+  luuMay_(ds.slice(-3));
+  return {};
+}
+
+function khoaDay_() { return { key: khoaVapid_().pub }; }
+
+function thuDay_() {
+  const may = mayNhan_();
+  if (!may.length) throw loi_('SAI', 'Máy bếp chưa bật thông báo.');
+  CacheService.getScriptCache().put('thu_day', '1', 60); // để máy bếp biết đây là lần thử
+  return { error: dayMay_(may) };
+}
+
+/** Đánh thức các máy đã đăng ký. Không gửi kèm tên món; máy bếp tự hỏi lại máy chủ. Trả về '' nếu ít nhất một máy nhận. */
+function dayMay_(may) {
+  let duoc = 0, loi = '';
+  const hong = [];
+  may.forEach(function (url) {
+    try {
+      const r = UrlFetchApp.fetch(url, {
+        method: 'post', muteHttpExceptions: true,
+        headers: { Authorization: chuKyDay_(url.split('/').slice(0, 3).join('/')), TTL: '300', Urgency: 'high', Topic: 'bep' }
+      }), ma = r.getResponseCode();
+      if (ma < 300) { duoc++; return; }
+      if (ma === 404 || ma === 410) { hong.push(url); loi = 'Máy bếp đã tắt thông báo, cần bật lại.'; return; }
+      console.error('Web Push ' + ma + ': ' + String(r.getContentText()).slice(0, 200));
+      loi = 'Dịch vụ thông báo báo lỗi ' + ma + '.';
+    } catch (e) {
+      console.error('Web Push: ' + e);
+      loi = loiMang_(e, 'Không gọi được dịch vụ thông báo.');
+    }
+  });
+  if (hong.length) luuMay_(mayNhan_().filter(function (u) { return hong.indexOf(u) < 0; }));
+  return duoc ? '' : loi;
+}
+
+function loiMang_(e, khac) {
+  return /permission|authoriz|quyền/i.test(String(e)) ? 'Google chưa cho phép gửi ra ngoài. Vào Apps Script, chạy lại hàm caiDat và bấm cho phép.' : khac;
+}
+
+function khoaVapid_() {
+  const props = PropertiesService.getScriptProperties(), cu = props.getProperty('VAPID');
+  if (cu) return JSON.parse(cu);
+  const lock = LockService.getScriptLock(); // hai máy cùng bật thì vẫn chỉ có một khóa
+  lock.waitLock(10000);
+  try {
+    const co = props.getProperty('VAPID');
+    if (co) return JSON.parse(co);
+    const E = duongCong_(), d = E.so(bam_(Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid())) % (E.n - E.mot) + E.mot;
+    const k = { priv: E.hex(d), pub: b64_([4].concat(E.diem(d))) };
+    props.setProperty('VAPID', JSON.stringify(k));
+    return k;
+  } finally { lock.releaseLock(); }
+}
+
+function chuKyDay_(goc) {
+  const cache = CacheService.getScriptCache(), nho = 'vapid_' + goc, co = cache.get(nho);
+  if (co) return co;
+  const k = khoaVapid_(), chu = function (o) { return b64_(Utilities.newBlob(JSON.stringify(o)).getBytes()); };
+  const than = chu({ typ: 'JWT', alg: 'ES256' }) + '.' + chu({ aud: goc, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://thangminhnghiem.github.io/naia-pos/' });
+  const ra = 'vapid t=' + than + '.' + b64_(kyES256_(k.priv, than)) + ', k=' + k.pub;
+  cache.put(nho, ra, 21600);
+  return ra;
+}
+
+function bam_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s).map(function (b) { return b & 255; }); }
+function b64_(bytes) { return Utilities.base64EncodeWebSafe(bytes.map(function (b) { return b > 127 ? b - 256 : b; })).replace(/=+$/, ''); }
+
+function kyES256_(priv, chu) {
+  const E = duongCong_(), d = E.so(E.byte(priv)), z = E.so(bam_(chu));
+  for (let lan = 0; ; lan++) {
+    // Số ngẫu nhiên rút từ khóa riêng và nội dung (kiểu RFC 6979), nên không bao giờ dùng lại cho nội dung khác.
+    const k = E.so(bam_(priv + '|' + E.hex(z) + '|' + lan)) % E.n;
+    if (k === E.khong) continue;
+    const r = E.so(E.diem(k).slice(0, 32)) % E.n, s = E.nghich(k, E.n) * (z + r * d) % E.n;
+    if (r !== E.khong && s !== E.khong) return E.byte(E.hex(r)).concat(E.byte(E.hex(s)));
+  }
+}
+
+/** Đường cong P-256, tính bằng BigInt. */
+function duongCong_() {
+  const B = function (h) { return BigInt('0x' + h); }, O = BigInt(0), M = BigInt(1), HAI = BigInt(2), BA = BigInt(3), BON = BigInt(4), TAM = BigInt(8);
+  const p = B('ffffffff00000001000000000000000000000000ffffffffffffffffffffffff'), n = B('ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+  const gx = B('6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), gy = B('4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5');
+  const du = function (a, m) { const x = a % m; return x < O ? x + m : x; };
+  const nghich = function (a, m) { let x = du(a, m), y = m, u = M, v = O; while (x > M) { const q = y / x; const t = y - q * x; y = x; x = t; const w = v - q * u; v = u; u = w; } return du(u, m); };
+  const hex = function (x) { return ('0'.repeat(64) + x.toString(16)).slice(-64); };
+  const byte = function (h) { return h.match(/../g).map(function (x) { return parseInt(x, 16); }); };
+  const doi = function (P) { // nhân đôi, tọa độ Jacobi
+    const X = P[0], Y = P[1], Z = P[2], yy = Y * Y % p, S = BON * X * yy % p, zz = Z * Z % p, T = BA * (X - zz) * (X + zz) % p, x = du(T * T - HAI * S, p);
+    return [x, du(T * (S - x) - TAM * yy * yy, p), du(HAI * Y * Z, p)];
+  };
+  const cong = function (P, Q) {
+    if (P[2] === O) return Q;
+    const z1 = P[2] * P[2] % p, z2 = Q[2] * Q[2] % p, u1 = P[0] * z2 % p, u2 = Q[0] * z1 % p, s1 = P[1] * z2 * Q[2] % p, s2 = Q[1] * z1 * P[2] % p;
+    if (u1 === u2) return s1 === s2 ? doi(P) : [M, M, O];
+    const h = du(u2 - u1, p), r = du(s2 - s1, p), hh = h * h % p, hhh = hh * h % p, v = u1 * hh % p, x = du(r * r - hhh - HAI * v, p);
+    return [x, du(r * (v - x) - s1 * hhh, p), h * P[2] * Q[2] % p];
+  };
+  return {
+    n: n, mot: M, khong: O, nghich: nghich, hex: hex, byte: byte,
+    so: function (b) { return B(b.map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('')); },
+    /** k lần điểm gốc, trả về 64 byte x rồi y. */
+    diem: function (k) {
+      let R = [M, M, O];
+      const bit = k.toString(2);
+      for (let i = 0; i < bit.length; i++) { R = R[2] === O ? R : doi(R); if (bit[i] === '1') R = cong(R, [gx, gy, M]); }
+      const z = nghich(R[2], p), z2 = z * z % p;
+      return byte(hex(du(R[0] * z2, p)) + hex(du(R[1] * z2 * z, p)));
+    }
+  };
 }
 
 /** Bật từ máy bếp: tạo tên kênh khó đoán rồi ghi vào tab Cài đặt. */
