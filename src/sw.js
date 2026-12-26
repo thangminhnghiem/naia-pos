@@ -37,11 +37,13 @@ async function bao() {
     return;
   }
   const huy = ds && ds.every(t => t.status === 'Đã hủy');
+  const nhan = thu || !ds ? [] : ds.filter(t => huy || t.status === 'Mới').map(t => t.id);
   const ten = thu ? 'Thông báo thử' : !ds ? 'Có order mới' : ds.length > 1 ? ds.length + ' thông báo cho bếp' : (huy ? 'HỦY ' : 'Order mới: ') + so(ds[0]);
   const chu = thu ? 'Máy bếp nhận được thông báo.' : !ds ? 'Chạm để mở màn hình bếp.' : ds.map(t => (ds.length > 1 ? so(t) + ': ' : '') + (t.status === 'Đã hủy' ? 'đã hủy, không làm nữa' : t.items.map(chuMon).join(', '))).join('\n');
   const hien = () => self.registration.showNotification(ten, {
     body: chu, tag: TAG, renotify: true, requireInteraction: true, vibrate: [500, 150, 500, 150, 500], lang: 'vi',
-    icon: 'icons/icon-192.png', data: { ids: thu || !ds ? [] : ds.map(t => t.id) }, actions: ds && !thu ? [{ action: 'thay', title: 'Đã thấy' }] : []
+    icon: 'icons/icon-192.png', data: { ids: nhan, to: huy ? 'xong' : 'nhan' },
+    actions: nhan.length ? [{ action: 'nhan', title: huy ? 'Đã biết' : nhan.length > 1 ? 'Nhận cả ' + nhan.length + ' đơn' : 'Nhận đơn' }] : []
   });
   await hien();
   if (dangReo) return;
@@ -57,10 +59,17 @@ async function bao() {
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(clients.claim()));
 self.addEventListener('push', e => e.waitUntil(bao()));
-const daThay = n => n.data && n.data.ids && n.data.ids.length ? goi('bepLam', { ids: n.data.ids, to: 'nhan' }).catch(() => {}) : null;
-self.addEventListener('notificationclose', e => e.waitUntil(Promise.resolve(daThay(e.notification))));
+/** Bấm Nhận đơn ngay trong thông báo. Gạt thông báo đi thì chưa tính là nhận, máy quầy sẽ cho nhắc lại. */
+async function nhanDon({ ids, to }) {
+  try {
+    if (to === 'nhan') await goi('bepLam', { ids, to });
+    else for (const id of ids) await goi('bepLam', { id, to });
+  } catch (e) {
+    await self.registration.showNotification('Chưa nhận được đơn', { body: 'Kiểm tra mạng, rồi chạm để mở màn hình bếp.', tag: TAG, requireInteraction: true, lang: 'vi', icon: 'icons/icon-192.png' });
+  }
+}
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const mo = e.action === 'thay' ? null : clients.matchAll({ type: 'window' }).then(ds => ds.length ? ds[0].focus() : clients.openWindow('./'));
-  e.waitUntil(Promise.all([mo, daThay(e.notification)]));
+  e.waitUntil(e.action === 'nhan' ? nhanDon(e.notification.data)
+    : clients.matchAll({ type: 'window' }).then(ds => ds.length ? ds[0].focus() : clients.openWindow('./')));
 });

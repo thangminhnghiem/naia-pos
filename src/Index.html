@@ -396,7 +396,7 @@ function bepCua(o) {
   const t = (S.tickets || []).filter(x => x.orderId === o.id && x.status !== 'Đã hủy');
   if (!t.length) return '';
   const con = t.filter(x => x.status !== 'Xong');
-  return `<span class="bepx">${!con.length ? 'Bếp đã xong' : con.some(x => x.status === 'Đang làm') ? 'Bếp đã thấy' : 'Đã gửi bếp'}</span>`;
+  return `<span class="bepx">${!con.length ? 'Bếp đã xong' : con.some(x => x.status === 'Đang làm') ? 'Bếp đã nhận' : 'Đã gửi bếp'}</span>`;
 }
 function tablesV() {
   const card = o => {
@@ -953,13 +953,11 @@ async function poll() {
 setInterval(poll, 5000);
 
 /* ---------- Màn hình bếp ---------- */
-let B = null, bepLuc = 0, bepMat = 0, bepHoi = false, bepLuot = 0, lechGio = 0, chuong = null, thuc = null;
+let B = null, bepLuc = 0, bepMat = 0, bepHoi = false, bepLuot = 0, lechGio = 0, chuong = null, thuc = null, vuaNhan = {};
 const daGach = new Set();     // món bếp đã chạm để gạch, chỉ nhớ trên máy này
-const daThay = new Set();     // order bếp đã chạm màn hình sau khi chuông báo
 const khoaBao = t => t.id + t.status;
-const canReo = () => B ? B.tickets.filter(t => t.status !== 'Đang làm' && !daThay.has(khoaBao(t))) : [];
-/** Thẻ viền đỏ: order chưa ai thấy, và đơn hủy cho tới khi bấm Đã biết. */
-const laMoi = t => t.status === 'Đã hủy' || (t.status === 'Mới' && !daThay.has(khoaBao(t)));
+/** Viền đỏ và reo chuông: order chưa bấm Nhận đơn, đơn hủy chưa bấm Đã biết. */
+const laMoi = t => t.status !== 'Đang làm';
 const canBao = () => B ? B.tickets.filter(laMoi) : [];
 const phutBep = t => Math.max(0, Math.floor((Date.now() + lechGio - new Date(t.at.replace(' ', 'T') + '+07:00')) / 60000));
 function bepV() {
@@ -978,6 +976,7 @@ function theBep(t) {
     ${t.label ? `<div class="kh">${esc(t.label)}</div>` : ''}${huy ? '<div class="hd">Đơn đã hủy, không làm nữa</div>' : doi ? '<div class="hd">Đơn này vừa thay đổi</div>' : ''}
     <div>${t.items.map((i, n) => { const x = daGach.has(t.id + n); return `<button class="m ${x ? 'x' : ''}" data-a="gach" data-k="${esc(t.id + n)}" aria-pressed="${x}"><b>${i.qty}</b><span>${esc(i.name)}</span>${i.kind ? `<em>${i.kind === 'bo' ? 'BỎ, KHÔNG LÀM' : 'ĐỔI GHI CHÚ'}</em>` : ''}${i.note ? `<small>${esc(i.note)}</small>` : ''}</button>`; }).join('')}</div>
     <footer>${huy ? `<button class="pri" data-a="bepLam" data-id="${esc(t.id)}" data-to="xong">Đã biết</button>`
+    : t.status === 'Mới' ? `<button class="pri" data-a="bepLam" data-id="${esc(t.id)}" data-to="nhan">Nhận đơn</button>`
     : `<button class="nuoc" data-a="bepLam" data-id="${esc(t.id)}" data-to="xong">${ic('check')}Xong</button>`}</footer></article>`;
 }
 /** Hỏi máy chủ xem có order mới. Bếp bấm nút trong lúc chờ thì bỏ kết quả cũ, để thẻ không nhảy lại. */
@@ -993,8 +992,7 @@ async function hoiBep() {
     const cu = new Set(B ? B.tickets.map(khoaBao) : []);
     lechGio = new Date(r.now.replace(' ', 'T') + '+07:00') - Date.now();
     B = r;
-    baoDaThay(); // lần trước rớt mạng thì gửi lại
-    vua = canReo().find(t => !cu.has(khoaBao(t)));
+    vua = canBao().find(t => !cu.has(khoaBao(t)));
     if (vua) reo();
   } catch (e) {
     if (e.code === 'PIN') { token = null; nho.set('token', null); }
@@ -1004,20 +1002,6 @@ async function hoiBep() {
   const the = vua && $(`.kt[data-id="${CSS.escape(vua.id)}"]`); // thẻ mới nằm khuất thì cuộn tới
   if (the && !$('#dlg').innerHTML) the.scrollIntoView({ block: 'nearest' });
 }
-function baoDaThay() {
-  const ids = B ? B.tickets.filter(t => t.status === 'Mới' && daThay.has(khoaBao(t))).map(t => t.id) : [];
-  if (ids.length) call('bepLam', { ids, to: 'nhan' }).catch(() => {});
-}
-/** Chạm bất kỳ đâu là chuông tắt ngay. Vẽ lại sau một nhịp để không làm hụt cú chạm vào nút. */
-function chamBep() {
-  if (vai !== 'bep' || !canReo().length) return;
-  canReo().forEach(t => daThay.add(khoaBao(t)));
-  if (tieng) { tieng.disconnect(); tieng = null; }
-  if (navigator.vibrate) navigator.vibrate(0);
-  setTimeout(() => { baoDaThay(); if (!$('#dlg').innerHTML) veBep(); }, 400);
-}
-document.addEventListener('pointerup', chamBep, true);
-document.addEventListener('pointercancel', chamBep, true); // vuốt để cuộn
 /** Chỉ vẽ lại khi có gì đổi, để thẻ không nhấp nháy dưới tay đang bấm. */
 let bepCu = '';
 function veBep() {
@@ -1027,7 +1011,7 @@ function veBep() {
 }
 /** Ba tiếng chuông rõ, tự tạo nên không cần tải tệp âm thanh. */
 function reo() {
-  if (!chuong || chuong.state !== 'running' || !canReo().length) return;
+  if (!chuong || chuong.state !== 'running' || !canBao().length) return;
   keu();
   if (navigator.vibrate) navigator.vibrate([300, 120, 300]);
 }
@@ -1093,7 +1077,7 @@ function moBep() {
   donTb();
   B = null; bepCu = ''; bepMat = 0; bepHoi = 0; veBep(); sang(); hoiBep(); }
 setInterval(hoiBep, 10000);
-setInterval(() => { if (vai === 'bep' && token) { reo(); if (!$('#dlg').innerHTML) veBep(); } }, 6000); // reo lại tới khi có người chạm màn hình
+setInterval(() => { if (vai === 'bep' && token) { reo(); if (!$('#dlg').innerHTML) veBep(); } }, 6000); // reo lại tới khi mọi order đã được nhận
 document.addEventListener('visibilitychange', () => {
   sang(); hoiBep();
   if (!document.hidden && vai === 'bep') donTb();
@@ -1125,20 +1109,25 @@ const act = {
   gach: b => { const k = b.dataset.k; if (!daGach.delete(k)) daGach.add(k); veBep(); },
   bepLam: async b => {
     // Đổi trên màn hình ngay, rồi mới gửi máy chủ.
-    const { id, to } = b.dataset, cu = JSON.stringify(B), t = B.tickets.find(x => x.id === id) || B.done.find(x => x.id === id);
+    const { id, to } = b.dataset;
+    if (to === 'xong' && id === vuaNhan.id && Date.now() - vuaNhan.luc < 900) return; // chạm đúp vào Nhận đơn thì không thành Xong
+    if (to === 'nhan') vuaNhan = { id, luc: Date.now() };
+    const cu = JSON.stringify(B), t = B.tickets.find(x => x.id === id) || B.done.find(x => x.id === id);
     bepLuot++; closeDlg();
-    B.tickets = B.tickets.filter(x => x !== t); B.done = B.done.filter(x => x !== t);
-    if (to === 'lai') { t.status = 'Đang làm'; t.doneAt = ''; B.tickets = B.tickets.concat(t).sort((x, y) => x.at < y.at ? -1 : 1); }
+    if (to !== 'nhan') { B.tickets = B.tickets.filter(x => x !== t); B.done = B.done.filter(x => x !== t); }
+    if (to === 'nhan') t.status = 'Đang làm';
+    else if (to === 'lai') { t.status = 'Đang làm'; t.doneAt = ''; B.tickets = B.tickets.concat(t).sort((x, y) => x.at < y.at ? -1 : 1); }
     else if (t.status !== 'Đã hủy') { t.status = 'Xong'; t.doneAt = ' '.repeat(11) + gioMay(Date.now() + lechGio); B.done.unshift(t); }
+    if (!canBao().length) { if (tieng) { tieng.disconnect(); tieng = null; } if (navigator.vibrate) navigator.vibrate(0); }
     veBep();
-    try { await call('bepLam', { id, to }); } catch (e) { if (bepLuot) B = JSON.parse(cu); veBep(); toast(e.message, true); }
+    try { await call('bepLam', to === 'nhan' ? { ids: [id], to } : { id, to }); } catch (e) { if (bepLuot) B = JSON.parse(cu); veBep(); toast(e.message, true); }
     bepLuot++; bepHoi = 0; hoiBep();
   },
   bepXong: () => dlg(`<h2>Vừa làm xong</h2>${B && B.done.length ? `<div class="list">${B.done.map(t => `<div><span><b>${esc(tenDon(t))}</b><br><small>Xong lúc ${esc(t.doneAt.slice(11, 16))} · ${esc(t.items.map(i => i.qty + ' ' + i.name).join(', '))}</small></span><button data-a="bepLam" data-id="${esc(t.id)}" data-to="lai" style="flex:none">Làm lại</button></div>`).join('')}</div>` : '<p class="note">Hôm nay chưa có order nào làm xong.</p>'}
     <div class="btns"><button class="pri" data-a="close">Đóng</button></div>`),
   bepNhac: () => {
     const bat = window.Notification && Notification.permission === 'granted' && nho.get('day');
-    dlg(`<h2>Báo cả khi không mở app</h2><p>Chrome sẽ hiện thông báo khi có order mới, kể cả khi app POS đang đóng. Chưa ai xem thì máy nhắc lại trong khoảng 5 phút, miễn là máy quầy còn mở app. Chạm vào thông báo là mở màn hình bếp.</p>
+    dlg(`<h2>Báo cả khi không mở app</h2><p>Chrome sẽ hiện thông báo khi có order mới, kể cả khi app POS đang đóng. Chưa bấm Nhận đơn thì máy nhắc lại trong khoảng 5 phút, miễn là máy quầy còn mở app. Chạm vào thông báo là mở màn hình bếp.</p>
       ${bat ? `<p class="ok">Máy này đang bật thông báo.</p><p>Để kêu to và lâu hơn: khi có thông báo, giữ tay vào nó, vào phần âm thanh, chọn một nhạc chuông dài.</p>` : ''}
       <p id="kqThu" role="status"></p><div class="btns"><button data-a="bepNtfy" style="flex-basis:100%">Cách dự phòng: app ntfy, kêu liên tục</button>${bat ? '<button id="tatDay" class="dan">Tắt thông báo</button><button id="guiThu">Gửi thử</button>' : ''}<button data-a="close">Đóng</button>${bat ? '' : `<button class="pri" id="batDay">${ic('ring')}Bật thông báo</button>`}</div>`);
     const bao = (loi, m) => { $('#kqThu').className = loi ? 'warn' : 'ok'; $('#kqThu').textContent = m; };

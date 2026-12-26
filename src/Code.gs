@@ -531,7 +531,7 @@ function coBep_() {
 }
 
 function lamBep_(p) {
-  if (p.to === 'nhan') { // bếp đã chạm màn hình, coi như đã thấy mọi order đang báo
+  if (p.to === 'nhan') { // bếp bấm Nhận đơn, trên màn hình hoặc ngay trong thông báo
     const ids = [].concat(p.ids || []), luc = bayGio_();
     docBep_().forEach(function (t) { if (t.status === B_MOI && ids.indexOf(t.id) >= 0) ghiBep_(t.row, B_LAM, luc, ''); });
     return {};
