@@ -4,7 +4,7 @@ const src = fs.readFileSync(path.join(__dirname, '../src/Code.gs'), 'utf8');
 
 function moi() {
   const g = taoGoogleGia();
-  const names = ['SpreadsheetApp', 'LockService', 'CacheService', 'PropertiesService', 'Utilities', 'HtmlService'];
+  const names = ['SpreadsheetApp', 'LockService', 'CacheService', 'PropertiesService', 'Utilities', 'HtmlService', 'UrlFetchApp'];
   const app = new Function(...names, 'console', src + '\nreturn { api, caiDat, soTien_ };')(...names.map(n => g[n]), { log() {}, error() {} });
   app.caiDat();
   const pin = g.sheets['Cài đặt'].d[1][1];
@@ -323,6 +323,23 @@ test('quầy bar: cà phê, trà, nước ép không gửi bếp; bowl, smoothie
   r[1] = ' coffee , CAKE'; assert.deepEqual(gui(3, [mon('M018'), mon(nhom.Cake), mon(nhom.Tea)]).data.order.items.map(i => i.sent), [0, 0, 1]);
   r[1] = ''; assert.equal(gui(4, [mon('M018')]).ok, true);
   r[0] = 'x'; assert.equal(gui(5, [mon('M018')]).code, 'TRONG'); // Sheet cũ chưa có dòng này thì dùng nhóm mặc định
+});
+test('báo bếp qua ntfy: chỉ khi app bếp tắt, mỗi order một lần, lỗi thì gửi lại', () => {
+  const { g, call } = moi(), gui = g.ntfy.gui;
+  const dat = (n, items = [mon('M001', 2, { note: 'ít đường' })]) => call('kitchen', { id: 'don-0000002' + n, ver: 0, label: 'chị Lan', items });
+  dat(0); assert.deepEqual(call('nhac').data, { sent: 0 }); assert.equal(call('boot').data.notify, false); // chưa bật
+  assert.equal(call('thuNhac').code, 'SAI');
+  const k = call('batNhac').data.topic; assert.match(k, /^naia-bep-[a-z0-9]{20}$/i); assert.equal(call('batNhac').data.topic, k);
+  assert.equal(call('boot').data.notify, true);
+  call('bep'); assert.deepEqual(call('nhac').data, { sent: 0, wait: true }); assert.equal(gui.length, 0); // app bếp đang mở
+  call('bep', { tat: 1 }); g.ntfy.ma = 429; assert.match(call('nhac').data.error, /429/);
+  g.ntfy.ma = 200; assert.equal(call('nhac').data.sent, 1); assert.equal(call('nhac').data.sent, 0);
+  const m = gui[1]; assert.equal(m.topic, k); assert.equal(m.priority, 5); assert.equal(m.title, 'Order mới: Đơn 001'); assert.equal(m.message, '2 Pancakes (ít đường)');
+  assert.ok(!JSON.stringify(m).includes('Lan')); // không gửi ghi chú khách ra ngoài
+  dat(1, [mon('M018')]); assert.equal(call('nhac').data.sent, 0); // món quầy bar
+  call('void', { id: 'don-00000020', ver: 1, reason: 'x' }); call('nhac'); assert.equal(gui[2].title, 'HỦY Đơn 001');
+  dat(2); dat(3); call('nhac'); assert.equal(gui.length, 4); assert.equal(gui[3].message.split('\n').length, 2);
+  g.sheets['Cài đặt'].d.find(x => x[0] === 'Kênh báo bếp')[1] = ''; dat(4); assert.equal(call('nhac').data.sent, 0);
 });
 test('đọc giá viết nhiều kiểu', () => {
   const { app } = moi();

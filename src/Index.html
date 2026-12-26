@@ -179,6 +179,8 @@ nav .mark{display:grid;width:52px;height:52px;border-radius:14px;margin:0 0 14px
 .kw{margin:12px 16px 0}.kw button{margin-top:10px;width:100%}
 .bx{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}.bx span{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:999px;background:rgba(43,150,165,.12);color:var(--nuoc);font-weight:600;font-size:15px}.bx svg{width:18px;height:18px;stroke-width:2.4}
 .tb .bepx{color:var(--nuoc);font-weight:600;white-space:nowrap}
+.buoc{margin:12px 0;padding-left:22px}.buoc li{margin:0 0 16px;padding-left:4px}.buoc small{display:block;margin-top:8px;overflow-wrap:anywhere}
+.nutl{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:8px;border-radius:999px;background:var(--xam);color:var(--chu);font-weight:600;text-decoration:none}
 #cho a{position:fixed;left:12px;right:12px;top:calc(70px + var(--ban,0px));margin:auto;max-width:480px;background:#a84d28;color:#fff;border-radius:999px;padding:18px;text-align:center;font-weight:700;font-size:18px;text-decoration:none;z-index:25;box-shadow:0 8px 24px #0004}
 #print{display:none}
 @media print{@page{margin:0}body{background:#fff}body>*{display:none!important}body>#print{display:block!important}.bill{margin:0 0 0 2mm;padding:2mm 0 6mm}}
@@ -259,7 +261,7 @@ async function goiMang(action, p) {
     // text/plain để trình duyệt không hỏi trước (preflight), vì Apps Script không trả lời được.
     r = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, action, p: p || {} }) })).json();
   } catch (e) { throw new Error('Không gọi được máy chủ. Kiểm tra mạng rồi bấm lại.'); }
-  if (r.ok) return r.data;
+  if (r.ok) { if (['save', 'kitchen', 'pay', 'void'].includes(action)) setTimeout(nhacBep); return r.data; }
   throw Object.assign(new Error(r.msg), { code: r.code });
 }
 function call(action, p) {
@@ -267,7 +269,7 @@ function call(action, p) {
   return new Promise((ok, fail) => {
     google.script.run
       .withSuccessHandler(r => {
-        if (r && r.ok) return ok(r.data);
+        if (r && r.ok) { if (['save', 'kitchen', 'pay', 'void'].includes(action)) setTimeout(nhacBep); return ok(r.data); }
         const e = new Error(r ? r.msg : 'Không nhận được phản hồi.');
         e.code = r && r.code;
         fail(e);
@@ -308,7 +310,20 @@ function loiO(ds) {
   const o = $(ds[0][0]);
   o.focus({ preventScroll: true }); o.scrollIntoView({ block: 'center' });
 }
-async function reload() { S = await call('boot'); }
+async function reload() { S = await call('boot'); nhacBep(); }
+let nhacLoi = '', nhacTmr = 0;
+/** App bếp đang đóng thì nhờ máy chủ gửi thông báo qua ntfy. Chạy ngầm, còn order chưa gửi được thì thử lại. */
+async function nhacBep() {
+  if (!S || !S.notify || vai === 'bep') return;
+  clearTimeout(nhacTmr);
+  let r;
+  try { r = await call('nhac'); } catch (e) { r = { wait: true }; }
+  const cu = nhacLoi;
+  nhacLoi = r.error || (r.wait ? cu : '');
+  if (r.error || r.wait) nhacTmr = setTimeout(nhacBep, 15000);
+  if (nhacLoi && !cu) toast('Chưa gửi được thông báo sang bếp. Hãy báo bếp bằng lời.', true);
+  if (nhacLoi !== cu && view === 'tables' && !$('#dlg').innerHTML) draw();
+}
 let dongBoTu = 0; // mạng chậm thì chờ lần trước xong, quá 30 giây coi như lần đó đã mất
 /** Tự cập nhật danh sách đơn để đơn mở ở iPhone hiện trên POS và ngược lại. */
 async function dongBo() {
@@ -394,7 +409,7 @@ function tablesV() {
   return head('Bán hàng') + `<div class="wrap">
     ${S.menuErrors.length ? `<div class="warn"><b>Có món chưa hiện. Sửa trong tab Menu của Google Sheet rồi bấm Tải lại:</b><br>${S.menuErrors.map(esc).join('<br>')}</div>` : ''}
     <button class="pri big full" data-a="new">${ic('plus')}Đơn mới</button>
-    ${S.kitchen === 'off' ? '<p class="warn"><b>Màn hình bếp đang tắt hoặc mất mạng.</b> Order vẫn được lưu và sẽ hiện khi bếp mở lại app. Lúc này hãy báo bếp bằng lời.</p>' : ''}
+    ${S.notify && nhacLoi ? `<p class="warn" role="alert"><b>Chưa gửi được thông báo sang bếp.</b> ${esc(nhacLoi)} Hãy báo bếp bằng lời, app vẫn đang thử lại.</p>` : S.kitchen === 'off' && !S.notify ? '<p class="warn"><b>Màn hình bếp đang tắt hoặc mất mạng.</b> Order vẫn được lưu và sẽ hiện khi bếp mở lại app. Lúc này hãy báo bếp bằng lời.</p>' : ''}
     ${xong.length ? `<div class="bx" role="status">${xong.map(t => `<span>${ic('check')}Bếp xong ${esc(soDon(t).toLowerCase())}${t.label ? ' · ' + esc(t.label) : ''}</span>`).join('')}</div>` : ''}
     <h2>${S.open.length ? S.open.length + ' đơn chưa thu tiền' : 'Đơn chưa thu tiền'}</h2>
     ${S.open.length ? `<div class="grid mo">${S.open.map(card).join('')}</div>` : `<div class="card">${empty('cup', 'Không có đơn nào đang chờ', 'Khách trả sau thì bấm Lưu đơn, đơn sẽ nằm ở đây đến khi thu tiền.')}</div>`}
@@ -671,7 +686,7 @@ function payDlg() {
   };
 }
 function doneDlg(o, already, r) {
-  const bep = !r || !r.sent || !r.kitchen ? '' : r.kitchen === 'on' ? '<p class="note">Đã gửi món sang màn hình bếp</p>' : '<p class="warn">Màn hình bếp đang tắt hoặc mất mạng. Hãy báo bếp bằng lời.</p>';
+  const bep = !r || !r.sent || !r.kitchen ? '' : r.kitchen === 'on' ? '<p class="note">Đã gửi món sang màn hình bếp</p>' : S.notify ? '<p class="note">App bếp đang đóng, máy bếp sẽ kêu qua ntfy</p>' : '<p class="warn">Màn hình bếp đang tắt hoặc mất mạng. Hãy báo bếp bằng lời.</p>';
   const thoi = o.received > o.total;
   dlg(`<div class="done"><div class="o1">${ic('check')}</div><h2>${already ? 'Đơn này đã được thu tiền trước đó' : 'Đã thu ' + vnd(o.total)}</h2><p class="note">${esc(o.no)}${o.label ? ' · ' + esc(o.label) : ''}<br>${esc(o.method)} · ${demMon(o)} món · ${luc(o.paidAt)}</p>
     ${thoi ? `<div class="chg">Thối lại khách<div class="tot num" style="font-size:34px">${vnd(o.received - o.total)}</div></div>` : ''}${bep}</div>
@@ -1039,7 +1054,10 @@ async function sang() {
 function moBep() { B = null; bepCu = ''; bepMat = 0; bepHoi = 0; veBep(); sang(); hoiBep(); }
 setInterval(hoiBep, 10000);
 setInterval(() => { if (vai === 'bep' && token) { reo(); if (!$('#dlg').innerHTML) veBep(); } }, 6000); // reo lại tới khi có người chạm màn hình
-document.addEventListener('visibilitychange', () => { sang(); hoiBep(); });
+document.addEventListener('visibilitychange', () => {
+  sang(); hoiBep();
+  if (document.hidden && vai === 'bep' && token) call('bep', { tat: 1 }).catch(() => {}); // từ giờ báo qua ntfy
+});
 
 /* ---------- Bấm nút ---------- */
 function start(o) { D = JSON.parse(JSON.stringify(o)); dirty = false; find = ''; }
@@ -1051,7 +1069,7 @@ function bot(i) {
     if (!i.qty) D.items.splice(D.items.indexOf(i), 1);
     dirty = true; draw();
   };
-  if (i.sent >= i.qty) ask('Bớt món đã báo bếp?', S.kitchen === 'on' ? 'Khi bạn lưu đơn, màn hình bếp sẽ được báo bỏ 1 ' + i.name + '.' : 'Bếp chưa biết thay đổi này. Nhớ nói bếp bỏ 1 ' + i.name + '.', 'Bớt món', lam); else lam();
+  if (i.sent >= i.qty) ask('Bớt món đã báo bếp?', S.kitchen === 'on' || S.notify ? 'Khi bạn lưu đơn, màn hình bếp sẽ được báo bỏ 1 ' + i.name + '.' : 'Bếp chưa biết thay đổi này. Nhớ nói bếp bỏ 1 ' + i.name + '.', 'Bớt món', lam); else lam();
 }
 const act = {
   vai: b => {
@@ -1076,8 +1094,22 @@ const act = {
   },
   bepXong: () => dlg(`<h2>Vừa làm xong</h2>${B && B.done.length ? `<div class="list">${B.done.map(t => `<div><span><b>${esc(tenDon(t))}</b><br><small>Xong lúc ${esc(t.doneAt.slice(11, 16))} · ${esc(t.items.map(i => i.qty + ' ' + i.name).join(', '))}</small></span><button data-a="bepLam" data-id="${esc(t.id)}" data-to="lai" style="flex:none">Làm lại</button></div>`).join('')}</div>` : '<p class="note">Hôm nay chưa có order nào làm xong.</p>'}
     <div class="btns"><button class="pri" data-a="close">Đóng</button></div>`),
-  bepCai: () => dlg(`<h2>Màn hình bếp</h2><p>Tăng âm lượng của máy lên mức lớn nhất rồi bấm Thử chuông. Để app luôn mở và cắm sạc, vì khi tắt màn hình thì chuông không kêu.</p>
-    <div class="btns"><button data-a="bepChuong">${ic('ring')}Thử chuông</button><button data-a="vai" data-v="">Dùng máy này để bán hàng</button><button class="pri" data-a="close" style="flex-basis:100%">Đóng</button></div>`),
+  bepNhac: () => run(async () => {
+    const { topic } = await call('batNhac');
+    dlg(`<h2>Báo cả khi không mở app</h2><p>Máy bếp nhận order qua app miễn phí <b>ntfy</b>, kêu liên tục tới khi có người tắt. Làm một lần trên máy bếp:</p>
+      <ol class="buoc"><li>Cài app ntfy rồi mở lên một lần, cho phép thông báo.<a class="nutl" target="_blank" rel="noopener" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Cài ntfy</a></li>
+      <li>Nối ntfy với quán.<a class="nutl" target="_top" href="ntfy://ntfy.sh/${esc(topic)}?display=Order%20b%E1%BA%BFp">Nối với ntfy</a><small class="note">Không mở được thì vào ntfy, bấm dấu +, nhập tên kênh:<br><b>${esc(topic)}</b></small></li>
+      <li>Trong ntfy, vào <b>Settings</b>, bật <b>Keep alerting for highest priority</b>. Nếu ntfy hiện dòng Battery optimization, bấm <b>Fix now</b>.</li>
+      <li>Tắt màn hình máy bếp rồi nhờ người khác tạo một đơn thử, hoặc bấm Gửi thử.</li></ol>
+      <p id="kqThu" role="status"></p><div class="btns"><button id="guiThu">Gửi thử</button><button class="pri" data-a="close">Xong</button></div>`);
+    $('#guiThu').onclick = () => run(async () => {
+      const r = await call('thuNhac');
+      $('#kqThu').className = r.error ? 'warn' : 'ok';
+      $('#kqThu').textContent = r.error ? 'Chưa gửi được. ' + r.error : 'Đã gửi. Máy bếp phải kêu trong vài giây.';
+    });
+  }),
+  bepCai: () => dlg(`<h2>Màn hình bếp</h2><p>Tăng âm lượng của máy lên mức lớn nhất rồi bấm Thử chuông. Chuông này chỉ kêu khi app đang mở và màn hình sáng.</p>
+    <div class="btns"><button data-a="bepNhac" style="flex-basis:100%">${ic('ring')}Báo cả khi không mở app</button><button data-a="bepChuong">Thử chuông</button><button data-a="vai" data-v="">Dùng máy này để bán hàng</button><button class="pri" data-a="close" style="flex-basis:100%">Đóng</button></div>`),
   boot: () => run(async () => { await reload(); moNhap(); draw(); }),
   refresh: () => run(async () => {
     closeDlg(); await reload();
@@ -1122,6 +1154,7 @@ const act = {
     const r = await call('kitchen', { ...D, local: !!station });
     giu(r.order); start(r.order); draw();
     if (r.kitchen === 'on') toast('Đã gửi sang màn hình bếp');
+    else if (S.notify) toast('App bếp đang đóng, máy bếp sẽ kêu qua ntfy');
     else if (r.queued) toast('Đã gửi phiếu bếp sang máy in ở quầy'); else printHere(r.job);
   }),
   void: () => voidDlg(D, async () => { D = null; dirty = false; view = 'tables'; await reload(); }),

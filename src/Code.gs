@@ -85,6 +85,7 @@ const CAI_DAT_MAU = [
   ['Số tài khoản', '', 'Tài khoản nhận tiền chuyển khoản. Ghi xong hãy quét thử và chuyển một số tiền nhỏ'],
   ['Chủ tài khoản', '', 'Hiện dưới QR để khách đối chiếu trước khi chuyển'],
   ['Nhóm quầy bar làm', 'Coffee, Matcha, Tea, Juice, Other drinks', 'Món thuộc các nhóm này không gửi sang bếp. Tên nhóm giống cột Nhóm trong tab Menu, cách nhau bằng dấu phẩy'],
+  ['Kênh báo bếp', '', 'Tên kênh trong app ntfy để máy bếp kêu cả khi không mở app. App tự điền khi bật ở máy bếp, xóa đi thì tắt. Ai biết tên này đều đọc được thông báo, đừng gửi cho người ngoài'],
   ['Khổ giấy', '80', 'Khổ giấy máy in bill, tính bằng mm: 80 hoặc 58']
 ];
 
@@ -169,9 +170,9 @@ function api(token, action, p) {
     p = p || {};
     if (action === 'login') return { ok: true, data: { token: dangNhap_(p.pin) } };
     if (!token || token !== maToken_()) throw loi_('PIN', 'Cần nhập mã PIN.');
-    const doc = { boot: khoiDong_, order: xemDon_, report: baoCao_, period: baoCaoKy_, nextNo: soKeTiep_, bep: xemBep_ };
+    const doc = { boot: khoiDong_, order: xemDon_, report: baoCao_, period: baoCaoKy_, nextNo: soKeTiep_, bep: xemBep_, nhac: nhacBep_, thuNhac: thuNhac_ };
     const ghi = { save: luuDon_, kitchen: baoBep_, pay: thanhToan_, void: huyDon_, printBill: inBill_, poll: layLenhIn_,
-      spend: ghiChi_, voidSpend: huyChi_, closeDay: chotNgay_, printClose: inChot_, bepLam: lamBep_ };
+      spend: ghiChi_, voidSpend: huyChi_, closeDay: chotNgay_, printClose: inChot_, bepLam: lamBep_, batNhac: batNhac_ };
     if (doc[action]) return { ok: true, data: doc[action](p) };
     if (!ghi[action]) throw loi_('SAI', 'Thao tác không hợp lệ.');
     // Không có lệnh in nào chờ thì khỏi khóa, để máy in hỏi liên tục không làm chậm máy bán hàng.
@@ -241,6 +242,7 @@ function khoiDong_() {
     open: don.filter(function (o) { return o.status === MO; }),
     station: coMayIn_(),
     kitchen: coBep_(),
+    notify: !!kenhBep_(cd),
     tickets: coBep_() ? docBep_().filter(function (t) { return !t.doneAt || t.status === B_XONG && t.doneAt > truocPhut_(15); }) : [],
     today: homNay_()
   };
@@ -510,7 +512,8 @@ function ghiBep_(row, status, seenAt, doneAt) {
 }
 
 /** Màn hình bếp hỏi mỗi 10 giây. Lần hỏi này cũng cho máy quầy biết màn hình bếp đang mở. */
-function xemBep_() {
+function xemBep_(p) {
+  if (p.tat) { CacheService.getScriptCache().remove('may_bep'); return {}; } // app ở bếp vừa bị đóng hoặc tắt màn hình
   CacheService.getScriptCache().put('may_bep', '1', 45);
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('CO_BEP')) props.setProperty('CO_BEP', '1');
@@ -541,6 +544,69 @@ function lamBep_(p) {
   else if (p.to === 'lai') { if (t.status === B_XONG) ghiBep_(t.row, B_LAM, t.seenAt, ''); }
   else throw loi_('SAI', 'Thao tác không hợp lệ.');
   return {};
+}
+
+/* Báo bếp khi app không mở: gửi qua ntfy (ntfy.sh), app ntfy trên máy bếp nhận và kêu tới khi có người tắt. */
+
+function kenhBep_(cd) {
+  const k = String(cd['Kênh báo bếp'] || '').trim();
+  return /^[A-Za-z0-9_-]{8,64}$/.test(k) ? k : '';
+}
+
+/** Trả về câu báo lỗi, hoặc '' nếu đã gửi được. */
+function guiNtfy_(kenh, title, message) {
+  try {
+    const r = UrlFetchApp.fetch('https://ntfy.sh/', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      payload: JSON.stringify({ topic: kenh, title: title, message: message, priority: 5, click: 'https://thangminhnghiem.github.io/naia-pos/' })
+    }), ma = r.getResponseCode();
+    if (ma < 300) return '';
+    console.error('ntfy ' + ma + ': ' + String(r.getContentText()).slice(0, 200));
+    return ma === 429 ? 'ntfy đang giới hạn lượt gửi (lỗi 429).' : 'ntfy báo lỗi ' + ma + '.';
+  } catch (e) {
+    console.error('ntfy: ' + e);
+    return /permission|authoriz|quyền/i.test(String(e)) ? 'Google chưa cho phép gửi ra ngoài. Vào Apps Script, chạy lại hàm caiDat và bấm cho phép.' : 'Không gọi được ntfy.';
+  }
+}
+
+/** Máy quầy gọi sau mỗi order. Màn hình bếp đang mở thì thôi, vì nó tự kêu. Không giữ khóa để không làm chậm bán hàng. */
+function nhacBep_() {
+  const kenh = kenhBep_(docCaiDat_());
+  if (!kenh) return { sent: 0 };
+  const cache = CacheService.getScriptCache(), tu = truocPhut_(120);
+  const khoa = function (t) { return 'nhac_' + t.id + (t.status === DA_HUY ? '_huy' : ''); };
+  const cho = docBep_().filter(function (t) {
+    return !t.doneAt && t.at > tu && (t.status === B_MOI || t.status === DA_HUY) && !cache.get(khoa(t));
+  });
+  if (!cho.length) return { sent: 0 };
+  if (coBep_() === 'on') return { sent: 0, wait: true }; // app bếp vừa tắt đột ngột thì lần hỏi sau mới biết
+  cho.forEach(function (t) { cache.put(khoa(t), '1', 21600); });
+  const so = function (t) { return 'Đơn ' + t.no.slice(-3); }, huy = cho.every(function (t) { return t.status === DA_HUY; });
+  const loi = guiNtfy_(kenh, cho.length > 1 ? cho.length + ' thông báo cho bếp' : (huy ? 'HỦY ' : 'Order mới: ') + so(cho[0]), cho.map(function (t) {
+    return (cho.length > 1 ? so(t) + ': ' : '') + (t.status === DA_HUY ? 'đã hủy, không làm nữa' : t.items.map(function (i) {
+      return (i.kind === 'bo' ? 'BỎ ' : i.kind === 'ghichu' ? 'ĐỔI ' : '') + i.qty + ' ' + i.name + (i.note ? ' (' + i.note + ')' : '');
+    }).join(', '));
+  }).join('\n').slice(0, 1500));
+  if (loi) cho.forEach(function (t) { cache.remove(khoa(t)); });
+  return { sent: loi ? 0 : cho.length, error: loi };
+}
+
+/** Bật từ máy bếp: tạo tên kênh khó đoán rồi ghi vào tab Cài đặt. */
+function batNhac_() {
+  const cu = kenhBep_(docCaiDat_());
+  if (cu) return { topic: cu };
+  const kenh = 'naia-bep-' + (Utilities.getUuid() + Utilities.getUuid()).replace(/[^A-Za-z0-9]/g, '').slice(0, 20), sh = tab_(TABS.settings);
+  let dong = 0;
+  docBang_(TABS.settings).forEach(function (r, i) { if (String(r[0]).trim() === 'Kênh báo bếp') dong = i + 2; });
+  if (dong) sh.getRange(dong, 2).setValue(kenh);
+  else sh.appendRow(['Kênh báo bếp', kenh, 'Tên kênh trong app ntfy, đừng gửi cho người ngoài. Xóa đi thì tắt']);
+  return { topic: kenh };
+}
+
+function thuNhac_() {
+  const kenh = kenhBep_(docCaiDat_());
+  if (!kenh) throw loi_('SAI', 'Chưa bật báo bếp qua ntfy.');
+  return { error: guiNtfy_(kenh, 'Thử chuông bếp', 'Thông báo từ Naia POS đã tới máy này. Chạm hoặc gạt đi để tắt chuông.') };
 }
 
 function truocPhut_(n) { return Utilities.formatDate(new Date(Date.now() - n * 60000), TZ, 'yyyy-MM-dd HH:mm:ss'); }

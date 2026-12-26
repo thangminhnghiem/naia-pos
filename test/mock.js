@@ -28,7 +28,7 @@ function taoGoogleGia() {
     appendRow(v) { this.getRange(this.getLastRow() + 1, 1, 1, v.length).setValues([v]); }
     setFrozenRows() {}
   }
-  const sheets = {}, cache = {}, props = {};
+  const sheets = {}, cache = {}, props = {}, ntfy = { gui: [], ma: 200 };
   const ss = { getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = new S(n)), setSpreadsheetTimeZone() {} };
   const p2 = x => String(x).padStart(2, '0');
   return {
@@ -48,7 +48,8 @@ function taoGoogleGia() {
           .replace('dd', p2(t.getUTCDate())).replace('HH', p2(t.getUTCHours())).replace('mm', p2(t.getUTCMinutes())).replace('ss', p2(t.getUTCSeconds()));
       }
     },
-    HtmlService: {}
+    HtmlService: {},
+    ntfy, UrlFetchApp: { fetch(url, o) { ntfy.gui.push(JSON.parse(o.payload)); if (ntfy.khi) ntfy.khi(ntfy.gui[ntfy.gui.length - 1]); return { getResponseCode: () => ntfy.ma, getContentText: () => '' }; } }
   };
 }
 if (typeof module !== 'undefined') module.exports = { taoGoogleGia };

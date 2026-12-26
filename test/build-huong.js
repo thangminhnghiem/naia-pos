@@ -15,7 +15,7 @@ if (/apple\.css/.test(ketNoi)) throw new Error('Chưa bỏ được đoạn nạ
 const nguon = js(`try { localStorage.setItem('naia_che_do', 'chu'); localStorage.setItem('naia_bc_mini', '2'); } catch (e) {}
 Object.defineProperty(window, 'NaiaDemoDi', { set() { NaiaHoi.bao('Trang này không có trong bản xem thử.'); } });`) + js(r('mock.js').replace(/if \(typeof module.*\n/, '') + r('mau.js') + `
 (() => {
-  const g = taoGoogleGia(), n = ['SpreadsheetApp','LockService','CacheService','PropertiesService','Utilities','HtmlService'];
+  const g = taoGoogleGia(), n = ['SpreadsheetApp','LockService','CacheService','PropertiesService','Utilities','HtmlService','UrlFetchApp'];
   new Function(...n, 'console', ${JSON.stringify(r('../src/Code.gs'))} + '\\nreturn {caiDat};')(...n.map(k => g[k]), {log(){},error(){}}).caiDat();
   mauDuLieu(g, true);
   const nho = {}, P = { getScriptProperties: () => ({ getProperty: () => 'mau' }) }, S = { openById: () => g.SpreadsheetApp.getActiveSpreadsheet() };

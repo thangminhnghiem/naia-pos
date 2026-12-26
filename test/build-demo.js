@@ -6,9 +6,11 @@ const shim = `<script>
 ${r('mock.js').replace(/if \(typeof module.*\n/, '')}
 ${r('mau.js')}
 (() => {
-  const g = taoGoogleGia(), n = ['SpreadsheetApp','LockService','CacheService','PropertiesService','Utilities','HtmlService'];
+  const g = taoGoogleGia(), n = ['SpreadsheetApp','LockService','CacheService','PropertiesService','Utilities','HtmlService','UrlFetchApp'];
   const app = new Function(...n, 'console', ${JSON.stringify(r('../src/Code.gs')).replace(/<\//g, '<\\/')} + '\\nreturn {api,caiDat};')(...n.map(k => g[k]), {log(){},error(){}});
   app.caiDat(); g.cache.may_bep = { v: '1', t: Infinity }; g.sheets['Cài đặt'].d[1][1] = '123456'; window.__g = g;
+  // Bản dùng thử không gửi ra ngoài, chỉ vẽ thông báo mẫu.
+  g.ntfy.khi = m => { const x = document.createElement('div'); x.style.cssText = 'position:fixed;z-index:60;top:52px;left:12px;right:12px;max-width:420px;margin:auto;background:#fff;color:#000;border-radius:18px;padding:12px 16px;box-shadow:0 10px 40px #0006;font-size:15px;white-space:pre-line'; x.textContent = 'ntfy (thông báo mẫu)\\n' + m.title + '\\n' + m.message; document.body.append(x); setTimeout(() => x.remove(), 5000); };
   g.sheets['Cài đặt'].d.find(r => r[0] === 'Ngân hàng')[1] = 'MẪU';
   if (!/[?#]trong/.test(location.href)) mauDuLieu(g);
   // Vài order mẫu để màn hình bếp có sẵn việc. Chạy sau khi có mã đăng nhập.
