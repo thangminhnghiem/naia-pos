@@ -30,14 +30,14 @@ textarea{width:100%;height:140px;margin-top:8px;font:13px monospace}
 <header><h1>Cài đặt Naia POS</h1><p>Làm trên máy tính (Mac hay Windows đều được), dùng Chrome. Cài xong thì bán hàng trên iPhone hoặc Android, không cần để máy tính ở quán. Không cần biết code: chỉ chép, dán và bấm theo từng bước. Tích vào ô khi xong một bước.</p></header>
 <main>
 <div class="box"><p><b>Trước khi bắt đầu:</b> bấm vào ảnh đại diện Google ở góc trên bên phải, kiểm tra đang dùng <b>hello@naiahoian.com</b>. Đây là chủ của file Naia F&amp;B, nên app cài bằng tài khoản này sẽ chạy lâu dài dù tài khoản cá nhân có thay đổi. Cách chắc nhất: mở cửa sổ ẩn danh của Chrome (Ctrl+Shift+N) rồi chỉ đăng nhập hello@naiahoian.com.</p></div>
-<div class="box"><p><b>Chưa có máy in vẫn dùng được:</b> chỉ cần làm Phần 1 đến Phần 3, gồm 17 bước. Bill và phiếu bếp hiện trên màn hình điện thoại để đưa khách hoặc bếp xem. Máy Mac: thay phím Ctrl bằng phím Command (⌘).</p></div>
-<div id="steps"></div>
+<div id="moi"></div>
+<details><summary>Cài từ đầu, dành cho lần cài đầu tiên (bạn đã làm xong)</summary><div class="box"><p><b>Chưa có máy in vẫn dùng được:</b> chỉ cần làm Phần 1 đến Phần 3, gồm 17 bước. Bill và phiếu bếp hiện trên màn hình điện thoại để đưa khách hoặc bếp xem. Máy Mac: thay phím Ctrl bằng phím Command (⌘).</p></div><div id="steps"></div></details>
 <h2>Khi gặp trục trặc</h2><div id="faq"></div>
 </main>
 <script>
 {
 const CODE = { gs: ${js(r('../src/Code.gs'))}, html: ${js(r('../src/Index.html'))} };
-CODE.gs2 = CODE.gs;
+CODE.gs1 = CODE.gs2 = CODE.gs;
 // App Quản lý còn được sửa ở nơi khác, nên không chép sẵn code vào đây mà mở thẳng bản mới nhất trên GitHub.
 const moi = (f, t) => '<p><a href="https://raw.githubusercontent.com/thangminhnghiem/naia-retreat/main/apps_script/' + f + '" target="_blank" rel="noopener">' + t + '</a>. Trang toàn chữ hiện ra, nhấn <b>Ctrl+A</b> rồi <b>Ctrl+C</b>, quay lại dán bằng <b>Ctrl+V</b>. Link này luôn là bản mới nhất.</p>';
 const nut = (k, t) => '<button data-copy="' + k + '">' + t + '</button><div data-out="' + k + '"></div>';
@@ -45,7 +45,7 @@ const P = [
 ['Phần 1. Mở Google Sheet và dán code', [
  '<p>Mở Google Sheet <a href="${SHEET}" target="_blank" rel="noopener">Naia F&amp;B</a>. Tab Sheet1 đang có sẵn cứ để nguyên, app chỉ thêm các tab mới.</p>',
  '<p>Trên thanh menu của Sheet, bấm <b>Extensions</b> (Tiện ích mở rộng) → <b>Apps Script</b>. Một tab mới mở ra, đây là chỗ dán code.</p>',
- '<p>Bên trái đang chọn file <code>Code.gs</code>, bên phải có vài dòng code mẫu. Bấm vào vùng code, nhấn <b>Ctrl+A</b> rồi <b>Delete</b> để xóa hết. Bấm nút dưới đây, quay lại và nhấn <b>Ctrl+V</b>.</p>' + nut('gs', 'Chép code 1 (Code.gs)'),
+ '<p>Bên trái đang chọn file <code>Code.gs</code>, bên phải có vài dòng code mẫu. Bấm vào vùng code, nhấn <b>Ctrl+A</b> rồi <b>Delete</b> để xóa hết. Bấm nút dưới đây, quay lại và nhấn <b>Ctrl+V</b>.</p>' + nut('gs1', 'Chép code 1 (Code.gs)'),
  '<p>Cạnh chữ <b>Files</b> bên trái, bấm dấu <b>+</b> → chọn <b>HTML</b> → gõ đúng tên <code>Index</code> (chữ I hoa, không gõ thêm .html) → Enter.</p>',
  '<p>Xóa hết code mẫu trong file Index vừa tạo (Ctrl+A, Delete), rồi chép và dán code 2 vào.</p>' + nut('html', 'Chép code 2 (Index.html)'),
  '<p>Nhấn <b>Ctrl+S</b> để lưu. Nhớ lưu cả hai file.</p>']],
@@ -102,8 +102,29 @@ const F = [
 ['Bấm In mà không ra giấy', 'Nếu quán chưa có máy in thì bill chỉ hiện trên màn hình. Nếu có, kiểm tra máy tính ở quầy còn mở app không, ô Máy này có máy in bill không? còn chọn Có không. In lại ở mục Báo cáo → bấm vào đơn → In lại bill. Lệnh in quá 10 phút sẽ tự bỏ.'],
 ['Cập nhật code bản mới', 'Mở Google Sheet Naia F&B → Extensions → Apps Script. Dùng nút chép ở Bước 3 và Bước 5 để dán đè code mới vào hai file Code.gs và Index, rồi lưu. Chọn hàm caiDat và bấm Run một lần để thêm mục mới. Sau đó bấm Deploy → Manage deployments → hình bút chì → mục Version chọn New version → Deploy. Link cũ, mã PIN, menu và các đơn đã lưu đều giữ nguyên.']
 ];
+const MOI = [
+['Cập nhật 27/12. Phần A: dán code, làm trên máy tính, khoảng 5 phút', [
+ '<p>Dùng Chrome đang đăng nhập <b>hello@naiahoian.com</b>. Nên làm lúc quán không có khách. Mở Google Sheet <a href="${SHEET}" target="_blank" rel="noopener">Naia F&amp;B</a>, trên thanh menu bấm <b>Extensions</b> (Tiện ích mở rộng) → <b>Apps Script</b>.</p>',
+ '<p>Bấm nút dưới đây để chép code mới.</p>' + nut('gs', 'Chép code mới (Code.gs)'),
+ '<p>Quay lại tab Apps Script, bên trái bấm file <code>Code.gs</code>. Bấm vào vùng code bên phải, nhấn <b>Ctrl+A</b> rồi <b>Ctrl+V</b> để dán đè lên code cũ. Nhấn <b>Ctrl+S</b> để lưu. File <code>Index</code> để nguyên, không cần sửa.</p>',
+ '<p>Ở ô chọn hàm phía trên vùng code, chọn <code>caiDat</code> rồi bấm <b>Run</b> (Chạy).</p>',
+ '<p>Google sẽ hỏi quyền lần nữa, vì app cần thêm quyền gửi thông báo ra ngoài. Bấm <b>Review permissions</b> (Xem lại quyền) → chọn hello@naiahoian.com. Nếu hiện cảnh báo chưa xác minh thì bấm <b>Advanced</b> (Nâng cao) → <b>Go to … (unsafe)</b>. Nếu có các ô tích thì tích hết, rồi bấm <b>Allow</b> (Cho phép). Chờ dòng <b>Execution completed</b> ở phía dưới.</p>',
+ '<p>Góc trên bên phải bấm <b>Deploy</b> (Triển khai) → <b>Manage deployments</b> (Quản lý các tùy chọn triển khai) → <b>hình bút chì</b>. Ở mục <b>Version</b> (Phiên bản) chọn <b>New version</b> (Phiên bản mới) → bấm <b>Deploy</b>. Đừng chọn New deployment, vì như vậy link sẽ bị đổi.</p>',
+ '<p>Nhắn <b>“xong Phần A”</b> trong đoạn chat của project. Tôi kiểm tra rồi đưa màn hình bếp lên app thật và báo lại. Trong lúc chờ, máy quầy vẫn bán hàng bình thường.</p>'
+]],
+['Phần B: bật trên máy POS ở bếp, làm sau khi tôi báo app thật đã có màn hình bếp', [
+ '<p>Trên máy POS ở bếp, mở <b>Chrome</b>, vào <code>thangminhnghiem.github.io/naia-pos</code> rồi nhập mã PIN giống máy quầy.</p>',
+ '<p>Bấm mục <b>Thiết bị</b>, kéo tới phần “Máy này đặt ở bếp?” rồi bấm <b>Dùng làm màn hình bếp</b>.</p>',
+ '<p>Bấm <b>Bật chuông</b>, rồi tăng âm lượng của máy lên mức lớn nhất.</p>',
+ '<p>Bấm biểu tượng máy ở góc trên bên phải → <b>Báo cả khi không mở app</b> → <b>Bật thông báo</b>. Chrome hỏi quyền thì bấm <b>Allow</b> (Cho phép).</p>',
+ '<p>Bấm <b>Gửi thử</b> rồi tắt màn hình ngay. Máy phải kêu 3 lần, cách nhau 5 giây.</p>',
+ '<p>Để chuông to và dài hơn: khi thông báo hiện ra, giữ ngón tay vào thông báo, vào phần cài đặt âm thanh, chọn một nhạc chuông dài. Tên mục có thể hơi khác tùy máy.</p>',
+ '<p>Để máy không chặn thông báo khi nghỉ: vào <b>Cài đặt</b> của Android → <b>Ứng dụng</b> → <b>Chrome</b> → <b>Pin</b>, chọn không hạn chế hoặc không tối ưu hóa. Tên mục có thể hơi khác tùy máy.</p>',
+ '<p>Thử thật: đóng hẳn app ở bếp, tắt màn hình, rồi ở máy quầy tạo một đơn đồ ăn và bấm <b>Báo bếp</b>. Nhắn cho tôi biết: máy kêu sau mấy giây, và đứng ở bếp có nghe rõ không. Thử xong nhớ hủy đơn thử.</p>'
+]]];
 let da = {}; try { da = JSON.parse(localStorage.naiaSetup || '{}'); } catch (e) {}
 let n = 0;
+document.getElementById('moi').innerHTML = MOI.map((p, k) => '<h2>' + p[0] + '</h2>' + p[1].map((s, i) => { const id = 'bep' + k + '_' + i; return '<div class="st"><input type="checkbox" id="' + id + '" aria-label="Xong bước ' + 'AB'[k] + (i + 1) + '"' + (da[id] ? ' checked' : '') + '><div><b>Bước ' + 'AB'[k] + (i + 1) + '</b>' + s + '</div></div>'; }).join('')).join('');
 document.getElementById('steps').innerHTML = P.map(p => '<h2>' + p[0] + '</h2>' + p[1].map(s => { n++; return '<div class="st"><input type="checkbox" id="b' + n + '" aria-label="Xong bước ' + n + '"' + (da['b' + n] ? ' checked' : '') + '><div><b>Bước ' + n + '</b>' + s + '</div></div>'; }).join('')).join('');
 document.getElementById('faq').innerHTML = F.map(f => '<details><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>').join('');
 document.addEventListener('change', e => { if (e.target.type === 'checkbox') { da[e.target.id] = e.target.checked; try { localStorage.naiaSetup = JSON.stringify(da); } catch (x) {} } });

@@ -150,6 +150,8 @@ const MENU_MAU = [
 
 /* ---------- Cổng vào ---------- */
 
+const BAN = '2026-12-27'; // đổi khi sửa tệp này, để hỏi từ ngoài biết máy chủ đang chạy bản nào
+
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Naia POS')
@@ -168,6 +170,7 @@ function doPost(e) {
 function api(token, action, p) {
   try {
     p = p || {};
+    if (action === 'ban') return { ok: true, data: BAN };
     if (action === 'login') return { ok: true, data: { token: dangNhap_(p.pin) } };
     if (!token || token !== maToken_()) throw loi_('PIN', 'Cần nhập mã PIN.');
     const doc = { boot: khoiDong_, order: xemDon_, report: baoCao_, period: baoCaoKy_, nextNo: soKeTiep_, bep: xemBep_, nhac: nhacBep_, thuNhac: thuNhac_, khoaDay: khoaDay_, thuDay: thuDay_ };
